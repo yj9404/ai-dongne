@@ -33,3 +33,15 @@ test('dongOf', () => {
 test('stripRegionSuffix', () => {
   assert.equal(stripRegionSuffix('투데이치과-seoul-gangnam', 'seoul-gangnam'), '투데이치과');
 });
+
+test('진료과·병원 표시가 다른 이름은 맞추지 않는다', async () => {
+  const { buildIndex, matchName, compatible, fullName } = await import('../lib/normalize.mjs');
+  const idx = buildIndex([{ name: '전주정형외과의원' }, { name: '수치과의원' }, { name: '그랜드치과의원' }, { name: '닥터스피부과의원' }]);
+  assert.equal(matchName('전주병원', idx).kind, 'none');
+  assert.equal(matchName('수치과병원', idx).kind, 'none');
+  assert.equal(matchName('그랜드한의원', idx).kind, 'none');
+  assert.equal(matchName('닥터스피부과 전주점', idx).kind, 'exact');
+  assert.equal(compatible('나인피부과 강남점', '나인치과의원'), false);
+  assert.notEqual(fullName('여름의원'), fullName('여름피부과의원'));
+  assert.equal(fullName('생활건강한의원 강남본점'), fullName('생활건강한의원'));
+});

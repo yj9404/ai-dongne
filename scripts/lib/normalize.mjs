@@ -74,6 +74,24 @@ export function buildIndex(rows) {
   return { byCore, cores: [...byCore.keys()] };
 }
 
+// 이름에 붙은 진료과·기관 표시. 꼬리를 떼고 맞추다 보니 '그랜드한의원'과 '그랜드치과의원'이 같아지는 일을 막는다.
+const SPEC = [['dental', /치과/], ['oriental', /한의|한방/], ['derm', /피부/], ['ortho', /정형/]];
+function marks(name) {
+  const s = String(name ?? '');
+  return { spec: SPEC.filter(([, re]) => re.test(s)).map(([k]) => k), hosp: /병원/.test(s) };
+}
+// AI 이름과 공공데이터 이름이 같은 종류의 업소를 가리킬 수 있는지.
+export function compatible(aiName, pubName) {
+  const a = marks(aiName), b = marks(pubName);
+  if (a.spec.length && b.spec.length && !a.spec.some((k) => b.spec.includes(k))) return false;
+  if (a.hosp !== b.hosp) return false; // 병원과 의원은 다른 기관
+  return true;
+}
+// 꼬리를 떼지 않은 이름(지점만 뺌). 폐업 표시처럼 틀리면 곤란한 곳에 쓴다.
+export function fullName(raw) {
+  return splitBranch(raw).core.toLowerCase().replace(/[\s·・.,'"`’‘“”!?&+\-_/\\()\[\]{}<>|:;~@#*^%$]/g, '');
+}
+
 /**
  * AI가 말한 이름 하나를 공공데이터와 맞춘다.
  * 결과 kind: 'exact' | 'estimated' | 'brand'(체인 이름만 말함) | 'ambiguous' | 'none'
@@ -81,7 +99,7 @@ export function buildIndex(rows) {
 export function matchName(name, index, { minScore = 0.96 } = {}) {
   const { core, branch } = normName(name);
   if (!core || core.length < 2) return { kind: 'none' };
-  let cands = index.byCore.get(core);
+  let cands = index.byCore.get(core)?.filter((r) => compatible(name, r.name));
   if (cands?.length) {
     if (branch) {
       const same = cands.filter((r) => r._branch === branch || (r._branch && (r._branch.includes(branch) || branch.includes(r._branch))));
@@ -101,7 +119,7 @@ export function matchName(name, index, { minScore = 0.96 } = {}) {
     if (!best || s > best.s) { second = best ? best.s : second; best = { c, s }; } else if (s > second) second = s;
   }
   if (best && best.s >= minScore && second < minScore) {
-    const rows = index.byCore.get(best.c);
+    const rows = index.byCore.get(best.c).filter((r) => compatible(name, r.name));
     if (rows.length === 1) return { kind: 'estimated', row: rows[0], score: best.s };
   }
   return { kind: 'none' };

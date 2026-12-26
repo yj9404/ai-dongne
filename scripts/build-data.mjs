@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { CATEGORIES, byId } from './lib/categories.mjs';
-import { buildIndex, matchName, normName, jaroWinkler } from './lib/normalize.mjs';
+import { buildIndex, matchName, normName, jaroWinkler, fullName } from './lib/normalize.mjs';
 import { ROOT, readJson, writeJson, log } from './lib/util.mjs';
 
 const GR = path.join(ROOT, 'data-cache/genrank');
@@ -123,7 +123,7 @@ for (const q of meta.questions) {
   if (!open) { log(`공공데이터 없음: ${cat.service} ${reg.openOrgCode} (${q.region}), 페이지 건너뜀`); continue; }
   const rows = open.filter((r) => inRegion(r, reg) && cat.test({ kind: r.kind, name: r.name, subjects: r.subjects, bizType: r.biz })).map((r) => ({ ...r }));
   const closedAll = (await publicRows(cat.service, reg.openOrgCode, 'closed')) ?? [];
-  const closedRows = closedAll.filter((r) => inRegion(r, reg)).map((r) => ({ ...r }));
+  const closedRows = closedAll.filter((r) => inRegion(r, reg) && cat.test({ kind: r.kind, name: r.name, subjects: r.subjects, bizType: r.biz })).map((r) => ({ ...r }));
   const idx = buildIndex(rows);
   const closedIdx = closedRows.length ? buildIndex(closedRows) : null;
 
@@ -142,7 +142,8 @@ for (const q of meta.questions) {
     } else {
       // 치과병원·한방병원 같은 '병원'은 의원 데이터에 없어서, 병원 이름을 폐업한 같은 이름 의원과 맞추면 틀린 '폐업' 표시가 된다.
       const c = closedIdx && !/병원/.test(e.name) ? matchName(e.name, closedIdx, { minScore: 2 }) : { kind: 'none' };
-      if (c.kind === 'exact') closedSaid.push({ ...base, pub: c.row.name, closed: ymd(c.row.closed), addr: c.row.road || c.row.lot });
+      // 폐업 표시는 이름이 꼬리까지 똑같을 때만('여름의원'과 폐업한 '여름피부과의원'은 다른 곳일 수 있다).
+      if (c.kind === 'exact' && fullName(e.name) === fullName(c.row.name)) closedSaid.push({ ...base, pub: c.row.name, closed: ymd(c.row.closed), addr: c.row.road || c.row.lot });
       else unmatched.push(base);
     }
   }
