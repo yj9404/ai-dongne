@@ -27,5 +27,9 @@ jobs:
           restore-keys: genrank-
       - run: node scripts/build-data.mjs
         env: { AUDIT_REGIONS: '${{ inputs.regions }}' }
-      - uses: actions/upload-artifact@v4
-        with: { name: audit, path: data-cache/audit.json, retention-days: 1 }
+      - name: 결과를 주석으로 남기기(gzip+base64, 조각당 30KB)
+        run: |
+          gzip -9c data-cache/audit.json | base64 -w0 > /tmp/a.b64
+          wc -c /tmp/a.b64
+          split -b 30000 -d -a 2 /tmp/a.b64 /tmp/part.
+          for f in /tmp/part.*; do echo "::notice title=audit-${f##*.}::$(cat $f)"; done
