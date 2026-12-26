@@ -5,9 +5,10 @@ const BASE = 'https://apis.data.go.kr/1741000';
 
 // 같은 서비스의 다른 경로 이름(개편 전후)을 차례로 시도한다.
 export const SERVICES = {
-  clinics: { paths: ['clinics'], label: '행정안전부 의료_의원 조회서비스' },
-  rest_cafes: { paths: ['rest_cafes'], label: '행정안전부 식품_휴게음식점 조회서비스' },
-  beauty_salons: { paths: ['beauty_salons', 'beauty_salons_v2'], label: '행정안전부 미용업 조회서비스' },
+  // 2026-12-26 공공데이터포털 표기(피클 확인): {서비스}_v2/info_v2, 서비스별 하루 1,000회
+  clinics: { paths: ['clinics_v2/info_v2', 'clinics/info'], label: '행정안전부 건강_의원 조회서비스' },
+  rest_cafes: { paths: ['rest_cafes_v2/info_v2', 'rest_cafes/info'], label: '행정안전부 식품_휴게음식점 조회서비스' },
+  beauty_salons: { paths: ['beauty_salons_v2/info_v2', 'beauty_salons/info'], label: '행정안전부 생활_미용업 조회서비스' },
 };
 
 function itemsOf(json) {
@@ -30,7 +31,7 @@ export class LocalData {
     const paths = this.resolved[service] ? [this.resolved[service]] : spec.paths;
     let lastErr;
     for (const p of paths) {
-      const url = new URL(`${BASE}/${p}/info`);
+      const url = new URL(`${BASE}/${p}`);
       // 공공데이터포털 키는 이미 인코딩된 값일 수 있어 그대로 붙인다.
       const qs = [`serviceKey=${this.key.includes('%') ? this.key : encodeURIComponent(this.key)}`,
         `pageNo=${pageNo}`, `numOfRows=${numOfRows}`, 'type=json',
@@ -42,7 +43,7 @@ export class LocalData {
         if (out.code && !['00', '000', '0', 0].includes(out.code)) throw new Error(`resultCode ${out.code} ${out.msg ?? ''}`);
         this.resolved[service] = p;
         return out;
-      } catch (e) { lastErr = e; if (e.fatal) throw e; }
+      } catch (e) { lastErr = e; if (e.code === 'LIMIT') throw e; }
     }
     throw lastErr;
   }

@@ -4,7 +4,7 @@ on:
   schedule: [{ cron: '0 18 * * *' }]   # 매일 03:00 KST
   workflow_dispatch:
     inputs:
-      budget: { description: '서비스별 호출 예산', default: '450' }
+      budget: { description: '서비스별 호출 예산', default: '900' }
 permissions: { contents: write }
 concurrency: { group: public-data, cancel-in-progress: false }
 jobs:
@@ -32,7 +32,7 @@ jobs:
       - name: 동기화
         if: env.DATA_GO_KR_KEY != ''
         run: node scripts/sync-public.mjs
-        env: { CALL_BUDGET: '${{ inputs.budget || 450 }}' }
+        env: { CALL_BUDGET: '${{ inputs.budget || 900 }}' }
       - name: public-data 브랜치에 올리기
         if: env.DATA_GO_KR_KEY != ''
         run: |

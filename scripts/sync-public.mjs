@@ -9,7 +9,7 @@ import { dongOf } from './lib/normalize.mjs';
 import { toWgs84 } from './lib/geo.mjs';
 
 const OUT = path.join(ROOT, process.env.PUBLIC_DIR || 'data-cache/public');
-const BUDGET = Number(process.env.CALL_BUDGET || 450); // 서비스별 이번 실행 최대 호출 수
+const BUDGET = Number(process.env.CALL_BUDGET || 900); // 서비스별 이번 실행 최대 호출 수
 const MAX_AGE_DAYS = Number(process.env.MAX_AGE_DAYS || 6);
 const STATUS_FILTER = process.env.STATUS_FILTER ?? '01'; // 빈 값이면 전체를 받고 여기서 거른다
 const CLOSED_FOR = (process.env.CLOSED_FOR ?? 'clinics').split(',').filter(Boolean); // 폐업 기록도 받을 서비스
