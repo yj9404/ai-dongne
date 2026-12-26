@@ -27,9 +27,16 @@ jobs:
           restore-keys: genrank-
       - run: node scripts/build-data.mjs
         env: { AUDIT_REGIONS: '${{ inputs.regions }}' }
-      - name: 결과를 주석으로 남기기(gzip+base64, 조각당 30KB)
+      - name: 결과 조각 내기(gzip+base64, 4000자씩)
         run: |
           gzip -9c data-cache/audit.json | base64 -w0 > /tmp/a.b64
           wc -c /tmp/a.b64
-          split -b 30000 -d -a 2 /tmp/a.b64 /tmp/part.
-          for f in /tmp/part.*; do echo "::notice title=audit-${f##*.}::$(cat $f)"; done
+          split -b 4000 -d -a 2 /tmp/a.b64 /tmp/part.
+      - name: 주석 0
+        run: for f in $(ls /tmp/part.* | sed -n '1,10p'); do echo "::notice title=audit-${f##*.}::$(cat $f)"; done
+      - name: 주석 1
+        run: for f in $(ls /tmp/part.* | sed -n '11,20p'); do echo "::notice title=audit-${f##*.}::$(cat $f)"; done
+      - name: 주석 2
+        run: for f in $(ls /tmp/part.* | sed -n '21,30p'); do echo "::notice title=audit-${f##*.}::$(cat $f)"; done
+      - name: 주석 3
+        run: for f in $(ls /tmp/part.* | sed -n '31,40p'); do echo "::notice title=audit-${f##*.}::$(cat $f)"; done
