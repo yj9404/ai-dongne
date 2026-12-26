@@ -60,7 +60,7 @@ jobs:
         if: env.READY == '1'
         run: mkdir -p data-cache/genrank/snapshots && cp data-cache/snapshot.json "data-cache/genrank/snapshots/$WEEK.json"
       - uses: actions/cache/save@v4
-        if: env.READY == '1'
+        if: always() && hashFiles('data-cache/genrank/latest.json') != ''
         with:
           path: data-cache/genrank
           key: genrank-${{ github.run_id }}
