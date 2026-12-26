@@ -21,7 +21,7 @@ const delta = p.changes && p.changes.prevK !== undefined ? p.K - p.changes.prevK
 const finder = p.list.map((r: any) => [r[0], r[1], r[2]]);
 const tips = p.citations.top.map((t: any) => t.domain);
 ---
-<Base title={title} description={desc} path={`/${cat}/${region}`}>
+<Base title={title} description={desc} path={`/${cat}/${region}`} ogImage={`/og/${cat}--${region}.png`}>
   <p class="muted"><a href={`/${cat}`}>{p.catKo}</a> · {p.label}</p>
   <h1>{p.label} {p.catKo} <span class="nowrap">{num(p.N)}곳 중</span> AI가 이름을 댄 곳은 <span class="ai">{num(p.K)}곳</span></h1>
   <p class="big">{pct(p.rate)}</p>

@@ -54,7 +54,7 @@ jobs:
           echo "week=$W prev=$P"
           echo "WEEK=$W" >> $GITHUB_ENV
           [ -n "$P" ] && echo "PREV_SNAPSHOT=$P" >> $GITHUB_ENV || true
-      - run: node scripts/build-data.mjs
+      - run: node scripts/build-data.mjs && node scripts/make-og.mjs
         if: env.READY == '1'
       - name: 스냅숏 보관
         if: env.READY == '1'
