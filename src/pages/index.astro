@@ -20,6 +20,7 @@ const worst = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p
 const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.N >= 20).sort((a: any, b: any) => (b.rate ?? 0) - (a.rate ?? 0)).slice(0, 5);
 ---
 <Base title="AI가 아는 우리 동네" description={`AI에게 동네 병원·카페·미용실을 추천해 달라고 하면 실제 업소 중 몇 곳이나 나올까요? 전국 ${index.regions.length}개 지역 ${cats.length}개 업종을 매주 측정한 GenRank 응답과 공공데이터를 겹쳐 봤어요.`} path="/">
+  <link slot="head" rel="expect" href="#mapend" blocking="render" />
   {first && <h1>{first.label} {catById[first.cat].ko} {num(first.N)}곳 중 AI가 추천하는 곳은 <span class="ai">{num(first.K)}곳</span>이에요.</h1>}
   <p class="lede">AI 6종(챗봇과 네이버·구글 AI 답변)에게 “우리 동네 ○○ 추천해 줘”라고 물은 결과를 행정안전부 인허가 데이터의 실제 업소와 맞춰 봤어요. 전국 {index.regions.length}개 지역, {cats.length}개 업종, 업소 {num(t.N)}곳 중 AI가 이름을 댄 곳은 {num(t.K)}곳({pct(t.N ? t.K / t.N : null)})이에요.</p>
   <SourceLine week={index.week} />
@@ -38,7 +39,7 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
     {cats.map((c: any) => (
       <div class={`mappanel mp-${c.id}`}>
         <div class="grid2">
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${c.ko} 지역별 AI 인지율 지도`} class="kmap">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${c.ko} 지역별 AI 인지율 지도`} class="kmap" data-zoom data-zoom-max="10">
             <path d={outline} fill="#fff" stroke="#bdbdbd" stroke-width="1" stroke-linejoin="round" />
             {index.regions.filter((r: any) => r.ll).map((r: any) => {
               const p = index.pages.find((x: any) => x.cat === c.id && x.region === r.slug);
@@ -56,6 +57,7 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
       </div>
     ))}
   </div>
+  <span id="mapend"></span>
   <p class="muted">원 크기는 업소 수, 진하기는 AI 인지율이에요(업종마다 가장 높은 지역이 가장 진해요). 위치는 업소 좌표 평균이라 대략적이에요.</p>
 
   <h2>모든 지역</h2>
@@ -76,7 +78,9 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
 <style>
   .regionsearch { margin-top: 20px; max-width: 420px; }
   .maptabs > input { position: absolute; opacity: 0; pointer-events: none; }
-  .mappanel { display: none; margin-top: 14px; }
+  .mappanel { display: none; margin-top: 14px; animation: panel-in .35s cubic-bezier(.2,.8,.2,1); }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { .mappanel { animation: none; } }
   .tabs label { cursor: pointer; }
   .kmap { width: 100%; max-width: 460px; background: #eef1f4; }
   ol { padding-left: 20px; } ol li { margin: 4px 0; }

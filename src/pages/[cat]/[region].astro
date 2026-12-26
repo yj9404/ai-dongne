@@ -37,6 +37,7 @@ const EXAMPLE: Record<string, string> = { dental: '가나다치과의원', derm:
 
   <h2>동네 빈칸 지도</h2>
   {zeroDongs.length > 0 && <p>{zeroDongs.slice(0, 3).map((d: any) => `${d.dong} ${d.n}곳`).join(', ')}{zeroDongs.length > 3 ? ` 등 ${zeroDongs.length}개 동` : ''}은 AI가 한 곳도 말하지 않았어요.</p>}
+  <link slot="head" rel="expect" href="#dotmap" blocking="render" />
   <DotMap list={p.list} w={p.map.w} h={p.map.h} paths={p.map.paths} label={`${p.label} ${p.catKo} 업소 위치와 AI 언급 여부`} />
   <details class="dongs">
     <summary>동별 숫자 보기 ({p.dongs.length}개 동)</summary>
@@ -128,7 +129,13 @@ const EXAMPLE: Record<string, string> = { dental: '가나다치과의원', derm:
       li.innerHTML = `<button type="button" class="pick">${r.n.replace(/</g, '&lt;')}</button> <span class="muted">${r.d}</span><br>${yes}`;
       li.querySelector('button')!.addEventListener('click', () => {
         const c = document.querySelector(`#dotmap circle[data-i="${r.i}"]`) as SVGCircleElement | null;
-        if (c && hit) { hit.setAttribute('cx', c.getAttribute('cx')!); hit.setAttribute('cy', c.getAttribute('cy')!); document.getElementById('dotmap')!.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        if (c && hit) {
+          const cx = Number(c.getAttribute('cx')), cy = Number(c.getAttribute('cy'));
+          hit.setAttribute('cx', String(cx)); hit.setAttribute('cy', String(cy));
+          const svg = document.getElementById('dotmap') as any;
+          svg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => svg.__zoom?.zoomTo(cx, cy, 5, 700), 350);
+        }
       });
       out.appendChild(li);
     }

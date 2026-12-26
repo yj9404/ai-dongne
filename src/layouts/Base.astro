@@ -26,6 +26,46 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   {index.sample && <meta name="robots" content="noindex" />}
+  <script is:inline>
+  // 페이지 사이 전환: 더 깊은 페이지로 가면 안으로 들어가듯(in), 위로 가면 빠져나오듯(out).
+  // 홈 지도의 지역 원 ↔ 지역 페이지 지도는 같은 이름(regionmap)으로 이어져 원이 지도로 커진다.
+  (function () {
+    if (!('onpagereveal' in window)) return;
+    var depth = function (u) { var p = new URL(u, location.href).pathname.replace(/\.html$/, '').split('/').filter(Boolean); return !p.length ? 0 : (p[0] === 'about' ? 1 : (p[0] === 'place' || p[0] === 'q') ? 3 : p.length); };
+    var kind = function (a, b) { var x = depth(a), y = depth(b); return y > x ? 'in' : y < x ? 'out' : 'side'; };
+    var path = function (u) { return new URL(u, location.href).pathname.replace(/\.html$/, ''); };
+    // SVG 안쪽 원에는 view-transition-name을 줄 수 없어서 같은 자리에 HTML 원을 잠깐 겹친다
+    var clear = function () { document.querySelectorAll('.vt-ghost').forEach(function (g) { g.remove(); }); };
+    var ghost = function (c) {
+      var r = c.getBoundingClientRect(), g = document.createElement('div');
+      g.className = 'vt-ghost';
+      g.style.cssText = 'position:absolute;pointer-events:none;border-radius:50%;z-index:5;view-transition-name:regionmap;left:' + (r.left + scrollX) + 'px;top:' + (r.top + scrollY) + 'px;width:' + r.width + 'px;height:' + r.height + 'px;background:' + c.getAttribute('fill');
+      document.body.appendChild(g); return g;
+    };
+    var visible = function (el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
+    addEventListener('pageshow', clear);
+    addEventListener('pageswap', function (e) {
+      clear();
+      if (!e.viewTransition || !e.activation || !e.activation.entry) return;
+      var to = e.activation.entry.url; e.viewTransition.types.add(kind(location.href, to));
+      if (path(location.href) === '/') {
+        var c = document.querySelector('.kmap a[href="' + path(to) + '"] circle');
+        if (c && visible(c)) ghost(c);
+      }
+    });
+    addEventListener('pagereveal', function (e) {
+      if (!e.viewTransition || !window.navigation || !navigation.activation || !navigation.activation.from) return;
+      var from = navigation.activation.from.url; if (!from) return;
+      e.viewTransition.types.add(kind(from, location.href));
+      var m = path(from).match(/^\/([a-z]+)\/([^/]+)$/);
+      if (path(location.href) === '/' && m) {
+        var r = document.getElementById('mc-' + m[1]); if (r) r.checked = true;
+        var c = document.querySelector('.mp-' + m[1] + ' a[href="/' + m[1] + '/' + m[2] + '"] circle');
+        if (c && c.getBoundingClientRect().width > 0) { ghost(c); e.viewTransition.finished.finally(clear); }
+      }
+    });
+  })();
+  </script>
   <slot name="head" />
 </head>
 <body>
@@ -48,6 +88,10 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
       <p><a href="/about">계산 방법과 한계</a> · <a href="https://github.com/yj9404/ai-dongne">GitHub</a> · 매주 월요일 갱신</p>
     </div>
   </footer>
+  <script>
+    import { initAllZoom } from '../scripts/mapzoom';
+    initAllZoom();
+  </script>
 </body>
 </html>
 <style is:global>
@@ -99,4 +143,42 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
   .dot.k { background: var(--ai); } .dot.u { background: var(--gray); } .dot.e { background: #fff; border: 2px solid var(--ai); }
   input[type=search] { font: inherit; width: 100%; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 0; font-size: 17px; }
   input[type=search]:focus { outline: 3px solid var(--ai-soft); }
+  /* 확대 지도 */
+  .zoomwrap { position: relative; }
+  .zoomwrap svg { cursor: zoom-in; user-select: none; -webkit-user-select: none; }
+  .zoomwrap.zoomed svg { cursor: grab; }
+  .zoomwrap svg.dragging { cursor: grabbing; }
+  .zoomwrap svg a, .zoomwrap svg a circle { cursor: pointer; }
+  .zoomctl { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+  .zoomctl button { width: 34px; height: 34px; border: 0; border-bottom: 1px solid var(--line); background: #fff; font: 600 18px/1 inherit; color: var(--ink); cursor: pointer; padding: 0; }
+  .zoomctl button:last-child { border-bottom: 0; font-size: 16px; }
+  .zoomctl button:hover { background: var(--soft); }
+  .zoomwrap:not(.zoomed) .zoomctl button[data-z=out], .zoomwrap:not(.zoomed) .zoomctl button[data-z=reset] { color: var(--gray); }
+  .zoomhint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(20,20,20,.78); color: #fff; font-size: 14px; padding: 8px 14px; border-radius: 4px; pointer-events: none; opacity: 0; transition: opacity .2s; white-space: nowrap; }
+  .zoomhint.on { opacity: 1; }
+  .zoomwrap svg circle { transition: none; }
+
+  /* 페이지 전환 (지원 브라우저에서만) */
+  @view-transition { navigation: auto; }
+  .site-head { view-transition-name: site-head; }
+  ::view-transition-group(root) { animation-duration: .5s; }
+  ::view-transition-old(root) { animation: vt-fade-out .3s cubic-bezier(.4,0,1,1) both; }
+  ::view-transition-new(root) { animation: vt-fade-in .45s cubic-bezier(0,0,.2,1) .05s both; }
+  html:active-view-transition-type(in)::view-transition-old(root) { animation: vt-zoom-in-old .45s cubic-bezier(.4,0,.6,1) both; }
+  html:active-view-transition-type(in)::view-transition-new(root) { animation: vt-zoom-in-new .55s cubic-bezier(.2,.8,.2,1) .08s both; }
+  html:active-view-transition-type(out)::view-transition-old(root) { animation: vt-zoom-out-old .45s cubic-bezier(.4,0,.6,1) both; }
+  html:active-view-transition-type(out)::view-transition-new(root) { animation: vt-zoom-out-new .55s cubic-bezier(.2,.8,.2,1) .08s both; }
+  ::view-transition-group(regionmap) { animation-duration: .65s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  ::view-transition-old(regionmap), ::view-transition-new(regionmap) { height: 100%; width: 100%; object-fit: cover; }
+  ::view-transition-old(regionmap) { animation: vt-fade-out .35s both; }
+  ::view-transition-new(regionmap) { animation: vt-fade-in .4s .15s both; }
+  @keyframes vt-fade-out { to { opacity: 0; } }
+  @keyframes vt-fade-in { from { opacity: 0; } }
+  @keyframes vt-zoom-in-old { to { opacity: 0; transform: scale(1.12); filter: blur(2px); } }
+  @keyframes vt-zoom-in-new { from { opacity: 0; transform: scale(.92); } }
+  @keyframes vt-zoom-out-old { to { opacity: 0; transform: scale(.9); filter: blur(2px); } }
+  @keyframes vt-zoom-out-new { from { opacity: 0; transform: scale(1.08); } }
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
 </style>

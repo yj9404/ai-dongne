@@ -7,7 +7,7 @@ const unknown = pts.filter((p) => !p.f), known = pts.filter((p) => p.f);
 ---
 {w > 0 ? (
 <figure class="dotmap">
-  <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} id="dotmap">
+  <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} id="dotmap" data-zoom data-zoom-max="16">
     <g fill="#fff" stroke="#bdbdbd" stroke-width="1.5" stroke-linejoin="round">{paths.map((p) => <path d={p.d}><title>{p.name}</title></path>)}</g>
     <g fill="#9e9e9e" fill-opacity="0.75">{unknown.map((p) => <circle cx={p.x} cy={p.y} r="5" data-i={p.i} />)}</g>
     <g>{known.map((p) => <circle cx={p.x} cy={p.y} r="9" data-i={p.i} fill={p.f === 1 ? '#0b57d0' : '#fff'} stroke="#0b57d0" stroke-width="3"><title>{p.n} ({p.d})</title></circle>)}</g>
@@ -18,6 +18,6 @@ const unknown = pts.filter((p) => !p.f), known = pts.filter((p) => p.f);
 ) : <p class="muted">좌표가 있는 업소가 없어 지도를 그리지 못했어요.</p>}
 <style>
   .dotmap { margin: 8px 0 0; }
-  .dotmap svg { width: 100%; height: auto; max-height: 75vh; background: #eef1f4; display:block; }
+  .dotmap svg { view-transition-name: regionmap; width: 100%; height: auto; max-height: 75vh; background: #eef1f4; display:block; }
   .dotmap figcaption { margin-top: 8px; }
 </style>
