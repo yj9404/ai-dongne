@@ -156,7 +156,7 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
   .zoomwrap:not(.zoomed) .zoomctl button[data-z=out], .zoomwrap:not(.zoomed) .zoomctl button[data-z=reset] { color: var(--gray); }
   .zoomhint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(20,20,20,.78); color: #fff; font-size: 14px; padding: 8px 14px; border-radius: 4px; pointer-events: none; opacity: 0; transition: opacity .2s; white-space: nowrap; }
   .zoomhint.on { opacity: 1; }
-  .zoomwrap svg circle { transition: none; }
+  .zoomwrap svg path, .zoomwrap svg circle { vector-effect: non-scaling-stroke; }
 
   /* 페이지 전환 (지원 브라우저에서만) */
   @view-transition { navigation: auto; }
