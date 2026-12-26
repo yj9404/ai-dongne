@@ -78,7 +78,7 @@ export function buildIndex(rows) {
  * AI가 말한 이름 하나를 공공데이터와 맞춘다.
  * 결과 kind: 'exact' | 'estimated' | 'brand'(체인 이름만 말함) | 'ambiguous' | 'none'
  */
-export function matchName(name, index, { minScore = 0.92 } = {}) {
+export function matchName(name, index, { minScore = 0.96 } = {}) {
   const { core, branch } = normName(name);
   if (!core || core.length < 2) return { kind: 'none' };
   let cands = index.byCore.get(core);
@@ -96,7 +96,7 @@ export function matchName(name, index, { minScore = 0.92 } = {}) {
   if (core.length < 3) return { kind: 'none' };
   let best = null, second = 0;
   for (const c of index.cores) {
-    if (Math.abs(c.length - core.length) > 3) continue;
+    if (c.length !== core.length) continue; // 글자 수가 다르면 다른 곳일 가능성이 커서 추정하지 않는다
     const s = jaroWinkler(core, c);
     if (!best || s > best.s) { second = best ? best.s : second; best = { c, s }; } else if (s > second) second = s;
   }

@@ -34,7 +34,8 @@ function inRegion(row, reg) {
   const a = `${row.road} ${row.lot}`;
   return reg.districts.some((d) => a.includes(d));
 }
-const year = (ymd) => (ymd && /^\d{4}/.test(ymd) ? ymd.slice(0, 4) : '');
+const ymd = (v) => { const d = String(v ?? '').replace(/\D/g, ''); return d.length >= 8 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6, 8)}` : ''; };
+const year = (v) => (v && /^\d{4}/.test(v) ? v.slice(0, 4) : '');
 const GENRANK_SELF = /(^|\.)genrank\.com$/;
 
 function aggregateEntities(result) {
@@ -121,8 +122,9 @@ for (const q of meta.questions) {
     } else if (m.kind === 'brand') {
       brands.push({ ...base, stores: m.count });
     } else {
-      const c = closedIdx ? matchName(e.name, closedIdx) : { kind: 'none' };
-      if (c.kind === 'exact') closedSaid.push({ ...base, pub: c.row.name, closed: c.row.closed, addr: c.row.road || c.row.lot });
+      // 치과병원·한방병원 같은 '병원'은 의원 데이터에 없어서, 병원 이름을 폐업한 같은 이름 의원과 맞추면 틀린 '폐업' 표시가 된다.
+      const c = closedIdx && !/병원/.test(e.name) ? matchName(e.name, closedIdx, { minScore: 2 }) : { kind: 'none' };
+      if (c.kind === 'exact') closedSaid.push({ ...base, pub: c.row.name, closed: ymd(c.row.closed), addr: c.row.road || c.row.lot });
       else unmatched.push(base);
     }
   }

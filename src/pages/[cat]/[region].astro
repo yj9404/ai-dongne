@@ -87,7 +87,7 @@ const tips = p.citations.top.map((t: any) => t.domain);
     <>
       <h2>AI가 아직 말하는 폐업 업소</h2>
       <p>인허가 기록상 폐업했는데 최근 4주 AI 답변에 나온 곳이에요.</p>
-      <ul class="plain">{p.closedSaid.map((x: any) => <li><strong>{x.name}</strong> <span class="muted">{x.pub} · {x.closed ? `${x.closed.slice(0, 4)}.${x.closed.slice(4, 6)}.${x.closed.slice(6, 8)} 폐업` : '폐업'} · AI {x.models}종이 언급</span></li>)}</ul>
+      <ul class="plain">{p.closedSaid.map((x: any) => <li><strong>{x.name}</strong> <span class="muted">{x.pub} · {x.closed ? `${x.closed} 폐업` : '폐업'} · AI {x.models}종이 언급</span></li>)}</ul>
     </>
   )}
 

@@ -9,7 +9,9 @@ const t = index.totals;
 const W = 440, H = 520, X0 = 125.9, X1 = 129.7, Y0 = 34.4, Y1 = 38.1;
 const k = Math.cos(36.2 * Math.PI / 180);
 const px = (ll: number[]) => [((ll[0] - X0) * k) / ((X1 - X0) * k) * (W - 40) + 20, (Y1 - ll[1]) / (Y1 - Y0) * (H - 40) + 20];
-const shade = (r: number | null) => r === null ? '#e4e4e4' : `rgba(11,87,208,${Math.min(1, 0.15 + r * 6)})`;
+// 업종마다 최고 비율을 가장 진하게: 카페처럼 비율이 낮은 업종도 지역 차이가 보이게
+const maxRate = (cat: string) => Math.max(0.001, ...index.pages.filter((p: any) => p.cat === cat).map((p: any) => p.rate ?? 0));
+const shade = (r: number | null, cat: string) => r === null ? '#e4e4e4' : `rgba(11,87,208,${(0.12 + 0.88 * Math.min(1, r / maxRate(cat))).toFixed(2)})`;
 const worst = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.N >= 20).sort((a: any, b: any) => (a.rate ?? 0) - (b.rate ?? 0)).slice(0, 5);
 const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.N >= 20).sort((a: any, b: any) => (b.rate ?? 0) - (a.rate ?? 0)).slice(0, 5);
 ---
@@ -36,7 +38,7 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
             {index.regions.filter((r: any) => r.ll).map((r: any) => {
               const p = index.pages.find((x: any) => x.cat === c.id && x.region === r.slug);
               const [x, y] = px(r.ll);
-              return <a href={p ? `/${c.id}/${r.slug}` : undefined}><circle cx={x} cy={y} r={p ? Math.max(5, Math.min(16, Math.sqrt(p.N) / 2.2)) : 4} fill={shade(p?.rate ?? null)} stroke="#fff" stroke-width="1.5"><title>{r.label} {p ? `${pct(p.rate)} (${p.K}/${p.N})` : '측정 안 함'}</title></circle></a>;
+              return <a href={p ? `/${c.id}/${r.slug}` : undefined}><circle cx={x} cy={y} r={p ? Math.max(5, Math.min(16, Math.sqrt(p.N) / 2.2)) : 4} fill={shade(p?.rate ?? null, c.id)} stroke="#fff" stroke-width="1.5"><title>{r.label} {p ? `${pct(p.rate)} (${p.K}/${p.N})` : '측정 안 함'}</title></circle></a>;
             })}
           </svg>
           <div>
@@ -49,7 +51,7 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
       </div>
     ))}
   </div>
-  <p class="muted">원 크기는 업소 수, 진하기는 AI 인지율이에요. 위치는 업소 좌표 평균이라 대략적이에요.</p>
+  <p class="muted">원 크기는 업소 수, 진하기는 AI 인지율이에요(업종마다 가장 높은 지역이 가장 진해요). 위치는 업소 좌표 평균이라 대략적이에요.</p>
 
   <h2>모든 지역</h2>
   <table>
