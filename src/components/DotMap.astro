@@ -9,8 +9,8 @@ const unknown = pts.filter((p) => !p.f), known = pts.filter((p) => p.f);
 <figure class="dotmap">
   <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} id="dotmap" data-zoom data-zoom-max="16">
     <g fill="#fff" stroke="#bdbdbd" stroke-width="1.5" stroke-linejoin="round">{paths.map((p) => <path d={p.d}><title>{p.name}</title></path>)}</g>
-    <g fill="#9e9e9e" fill-opacity="0.75">{unknown.map((p) => <circle cx={p.x} cy={p.y} r="5" data-i={p.i} />)}</g>
-    <g>{known.map((p) => <circle cx={p.x} cy={p.y} r="9" data-i={p.i} fill={p.f === 1 ? '#0b57d0' : '#fff'} stroke="#0b57d0" stroke-width="3"><title>{p.n} ({p.d})</title></circle>)}</g>
+    <g fill="#9e9e9e" fill-opacity="0.75" class="fadein" style="--d:120">{unknown.map((p) => <circle cx={p.x} cy={p.y} r="5" data-i={p.i} />)}</g>
+    <g>{known.map((p) => <circle class="pop" style={`--d:${260 + Math.round((p.y / h) * 420) + (p.i % 5) * 18}`} cx={p.x} cy={p.y} r="9" data-i={p.i} fill={p.f === 1 ? '#0b57d0' : '#fff'} stroke="#0b57d0" stroke-width="3"><title>{p.n} ({p.d})</title></circle>)}</g>
     <circle id="dotmap-hit" r="16" fill="none" stroke="#141414" stroke-width="4" cx="-50" cy="-50" />
   </svg>
   <figcaption class="legend"><span><i class="dot k"></i>AI가 이름을 댄 곳</span><span><i class="dot e"></i>추정 매칭</span><span><i class="dot u"></i>AI가 말하지 않은 곳</span><span class="muted">점은 인허가 좌표, 선은 행정동 경계</span></figcaption>

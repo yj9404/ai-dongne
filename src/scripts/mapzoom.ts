@@ -1,7 +1,7 @@
 // svg[data-zoom] 지도를 휠·핀치·드래그·더블클릭·버튼으로 확대/이동한다.
 // viewBox만 바꾸고, 점 크기는 확대해도 너무 커지지 않게 r을 줄인다.
 type Box = { x: number; y: number; w: number; h: number };
-export interface ZoomApi { zoomTo(cx: number, cy: number, k: number, ms?: number): void; reset(ms?: number): void }
+export interface ZoomApi { zoomTo(cx: number, cy: number, k: number, ms?: number): void; reset(ms?: number): void; getBox(): Box; setBox(b: Box): void }
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -66,6 +66,8 @@ export function initZoom(svg: SVGSVGElement): ZoomApi {
   const api: ZoomApi = {
     zoomTo(cx, cy, kk, ms = 450) { const w = base.w / kk, h = base.h / kk; animateTo({ x: cx - w / 2, y: cy - h / 2, w, h }, ms); },
     reset(ms = 320) { animateTo(base, ms); },
+    getBox() { return { ...box }; },
+    setBox(b) { cancelAnimationFrame(anim); apply(b); },
   };
 
   ctl.addEventListener('click', (e) => {

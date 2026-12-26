@@ -21,7 +21,7 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
 ---
 <Base title="AI가 아는 우리 동네" description={`AI에게 동네 병원·카페·미용실을 추천해 달라고 하면 실제 업소 중 몇 곳이나 나올까요? 전국 ${index.regions.length}개 지역 ${cats.length}개 업종을 매주 측정한 GenRank 응답과 공공데이터를 겹쳐 봤어요.`} path="/">
   <link slot="head" rel="expect" href="#mapend" blocking="render" />
-  {first && <h1>{first.label} {catById[first.cat].ko} {num(first.N)}곳 중 AI가 추천하는 곳은 <span class="ai">{num(first.K)}곳</span>이에요.</h1>}
+  {first && <h1>{first.label} {catById[first.cat].ko} {num(first.N)}곳 중 AI가 추천하는 곳은 <span class="ai countup">{num(first.K)}곳</span>이에요.</h1>}
   <p class="lede">AI 6종(챗봇과 네이버·구글 AI 답변)에게 “우리 동네 ○○ 추천해 줘”라고 물은 결과를 행정안전부 인허가 데이터의 실제 업소와 맞춰 봤어요. 전국 {index.regions.length}개 지역, {cats.length}개 업종, 업소 {num(t.N)}곳 중 AI가 이름을 댄 곳은 {num(t.K)}곳({pct(t.N ? t.K / t.N : null)})이에요.</p>
   <SourceLine week={index.week} />
 
@@ -38,13 +38,14 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
     <div class="chips tabs">{cats.map((c: any) => <label class="chip" for={`mc-${c.id}`}>{c.ko}</label>)}</div>
     {cats.map((c: any) => (
       <div class={`mappanel mp-${c.id}`}>
+        <p class="panelhead"><b class="countup">{pct(c.rate)}</b> 전국 {c.ko} 업소 중 AI가 이름을 댄 비율</p>
         <div class="grid2">
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${c.ko} 지역별 AI 인지율 지도`} class="kmap" data-zoom data-zoom-max="10">
             <path d={outline} fill="#fff" stroke="#bdbdbd" stroke-width="1" stroke-linejoin="round" />
             {index.regions.filter((r: any) => r.ll).map((r: any) => {
               const p = index.pages.find((x: any) => x.cat === c.id && x.region === r.slug);
               const [x, y] = px(r.ll);
-              return <a href={p ? `/${c.id}/${r.slug}` : undefined}><circle cx={x} cy={y} r={p ? Math.max(5, Math.min(16, Math.sqrt(p.N) / 2.2)) : 4} fill={shade(p?.rate ?? null, c.id)} stroke="#fff" stroke-width="1.5"><title>{r.label} {p ? `${pct(p.rate)} (${p.K}/${p.N})` : '측정 안 함'}</title></circle></a>;
+              return <a href={p ? `/${c.id}/${r.slug}` : undefined}><circle class="pop" style={`--d:${120 + Math.round((y / H) * 380)}`} cx={x} cy={y} r={p ? Math.max(5, Math.min(16, Math.sqrt(p.N) / 2.2)) : 4} fill={shade(p?.rate ?? null, c.id)} stroke="#fff" stroke-width="1.5"><title>{r.label} {p ? `${pct(p.rate)} (${p.K}/${p.N})` : '측정 안 함'}</title></circle></a>;
             })}
           </svg>
           <div>
@@ -81,7 +82,17 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
   .mappanel { display: none; margin-top: 14px; animation: panel-in .35s cubic-bezier(.2,.8,.2,1); }
   @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } }
   @media (prefers-reduced-motion: reduce) { .mappanel { animation: none; } }
-  .tabs label { cursor: pointer; }
+  .tabs label { cursor: pointer; position: relative; z-index: 1; transition: color .25s, background .25s; }
+  .tabs { position: relative; }
+  .tabs .pill { position: absolute; left: 0; top: 0; background: #141414; border-radius: 999px; transition: transform .38s cubic-bezier(.3,1.25,.5,1), width .38s cubic-bezier(.2,.8,.2,1); z-index: 0; pointer-events: none; }
+  .maptabs.has-pill .tabs label { background: transparent !important; }
+  .mappanel.morph .pop { animation: none; }
+  .panelhead { margin: 0 0 6px; color: var(--ink2); }
+  .panelhead b { font-size: 28px; color: var(--ai); letter-spacing: -0.03em; margin-right: 6px; font-variant-numeric: tabular-nums; }
+  .mappanel ol > li { animation: rise .45s cubic-bezier(.2,.8,.2,1) backwards; }
+  .mappanel ol > li:nth-child(2) { animation-delay: 40ms; } .mappanel ol > li:nth-child(3) { animation-delay: 80ms; }
+  .mappanel ol > li:nth-child(4) { animation-delay: 120ms; } .mappanel ol > li:nth-child(5) { animation-delay: 160ms; }
+  @media (prefers-reduced-motion: reduce) { .mappanel ol > li, .tabs .pill { animation: none; transition: none; } }
   .kmap { width: 100%; max-width: 460px; background: #eef1f4; }
   ol { padding-left: 20px; } ol li { margin: 4px 0; }
 </style>

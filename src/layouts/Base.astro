@@ -27,6 +27,16 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   {index.sample && <meta name="robots" content="noindex" />}
   <script is:inline>
+  // 도착 모션 준비(모션 줄이기면 안 함). 스크립트가 못 돌면 2.5초 뒤 그냥 보이게.
+  (function () {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var h = document.documentElement; h.classList.add('rv');
+    setTimeout(function () { if (!window.__rv) h.classList.remove('rv'); }, 2500);
+    // 누른 자리를 기억해 다음 페이지가 그 지점에서 커지게
+    addEventListener('pointerdown', function (e) { try { sessionStorage.setItem('vtxy', JSON.stringify({ x: e.clientX / innerWidth, y: e.clientY / innerHeight, t: Date.now() })); } catch (_) {} }, true);
+  })();
+  </script>
+  <script is:inline>
   // 페이지 사이 전환: 더 깊은 페이지로 가면 안으로 들어가듯(in), 위로 가면 빠져나오듯(out).
   // 홈 지도의 지역 원 ↔ 지역 페이지 지도는 같은 이름(regionmap)으로 이어져 원이 지도로 커진다.
   (function () {
@@ -43,11 +53,20 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
       document.body.appendChild(g); return g;
     };
     var visible = function (el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight; };
-    addEventListener('pageshow', clear);
+    var lastLink = null;
+    addEventListener('click', function (e) { lastLink = e.target && e.target.closest ? e.target.closest('a[href]') : null; }, true);
+    var unname = function () { document.querySelectorAll('[data-vtn]').forEach(function (el) { el.style.viewTransitionName = ''; el.removeAttribute('data-vtn'); }); };
+    addEventListener('pageshow', function () { clear(); unname(); });
     addEventListener('pageswap', function (e) {
-      clear();
+      clear(); unname();
       if (!e.viewTransition || !e.activation || !e.activation.entry) return;
       var to = e.activation.entry.url; e.viewTransition.types.add(kind(location.href, to));
+      // 목록·표의 지역 이름을 눌렀으면 그 글자가 다음 페이지 제목으로 이어지게
+      if (lastLink && lastLink.closest('main ol, main table') && path(lastLink.href) === path(to) && visible(lastLink)) {
+        var h1 = document.querySelector('main.wrap > h1');
+        if (h1) { h1.style.viewTransitionName = 'none'; h1.setAttribute('data-vtn', ''); }
+        lastLink.style.viewTransitionName = 'hero-title'; lastLink.setAttribute('data-vtn', '');
+      }
       if (path(location.href) === '/') {
         var c = document.querySelector('.kmap a[href="' + path(to) + '"] circle');
         if (c && visible(c)) ghost(c);
@@ -56,7 +75,10 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
     addEventListener('pagereveal', function (e) {
       if (!e.viewTransition || !window.navigation || !navigation.activation || !navigation.activation.from) return;
       var from = navigation.activation.from.url; if (!from) return;
-      e.viewTransition.types.add(kind(from, location.href));
+      var k = kind(from, location.href);
+      e.viewTransition.types.add(k);
+      window.__vt = true;
+      try { var o = JSON.parse(sessionStorage.getItem('vtxy') || 'null'); if (o && Date.now() - o.t < 4000) { document.documentElement.style.setProperty('--vt-x', (o.x * 100).toFixed(1) + '%'); document.documentElement.style.setProperty('--vt-y', (o.y * 100).toFixed(1) + '%'); } } catch (_) {}
       var m = path(from).match(/^\/([a-z]+)\/([^/]+)$/);
       if (path(location.href) === '/' && m) {
         var r = document.getElementById('mc-' + m[1]); if (r) r.checked = true;
@@ -90,7 +112,11 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
   </footer>
   <script>
     import { initAllZoom } from '../scripts/mapzoom';
+    import { initMotion } from '../scripts/motion';
+    import { initTabs } from '../scripts/tabs';
     initAllZoom();
+    initTabs();
+    initMotion();
   </script>
 </body>
 </html>
@@ -180,5 +206,36 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
   @keyframes vt-zoom-out-new { from { opacity: 0; transform: scale(1.08); } }
   @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  }
+
+  /* 누른 자리 기준 확대 */
+  html { --vt-x: 50%; --vt-y: 40%; }
+  ::view-transition-old(root), ::view-transition-new(root) { transform-origin: var(--vt-x) var(--vt-y); }
+  main.wrap > h1 { view-transition-name: hero-title; }
+  ::view-transition-group(hero-title) { animation-duration: .55s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+  ::view-transition-old(hero-title), ::view-transition-new(hero-title) { height: 100%; object-fit: none; object-position: left top; }
+
+  /* 도착 모션: 블록 순차 등장 + 스크롤 진입 1회 */
+  .rv main.wrap > :not(h1):not(.dotmap) { opacity: 0; transform: translateY(16px); }
+  .rv main.wrap > .in { opacity: 1; transform: none; transition: opacity .5s cubic-bezier(.2,.8,.2,1), transform .6s cubic-bezier(.2,.8,.2,1); }
+  .rv main.wrap > .in ol > li, .rv main.wrap > .in tbody > tr:nth-child(-n+12) { animation: rise .45s cubic-bezier(.2,.8,.2,1) backwards; }
+  .rv .in ol > li:nth-child(2), .rv .in tbody > tr:nth-child(2) { animation-delay: 40ms; }
+  .rv .in ol > li:nth-child(3), .rv .in tbody > tr:nth-child(3) { animation-delay: 80ms; }
+  .rv .in ol > li:nth-child(4), .rv .in tbody > tr:nth-child(4) { animation-delay: 120ms; }
+  .rv .in ol > li:nth-child(5), .rv .in tbody > tr:nth-child(5) { animation-delay: 160ms; }
+  .rv .in tbody > tr:nth-child(6) { animation-delay: 200ms; } .rv .in tbody > tr:nth-child(7) { animation-delay: 240ms; }
+  .rv .in tbody > tr:nth-child(8) { animation-delay: 280ms; } .rv .in tbody > tr:nth-child(9) { animation-delay: 320ms; }
+  .rv .in tbody > tr:nth-child(10) { animation-delay: 360ms; } .rv .in tbody > tr:nth-child(11) { animation-delay: 400ms; } .rv .in tbody > tr:nth-child(12) { animation-delay: 440ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  /* 지도 점 팝인 */
+  .pop { transform-box: fill-box; transform-origin: center; animation: pop .5s cubic-bezier(.3,1.6,.5,1) backwards; animation-delay: calc(var(--d, 0) * 1ms); }
+  .fadein { animation: fadein .6s ease-out backwards; animation-delay: calc(var(--d, 0) * 1ms); }
+  @keyframes pop { from { transform: scale(0); opacity: 0; } }
+  @keyframes fadein { from { opacity: 0; } }
+  /* 페이지 전환이 안 되는 브라우저(카톡 인앱 등)용 진입 */
+  @supports not (view-transition-name: none) { main.wrap { animation: page-in .45s cubic-bezier(.2,.8,.2,1); } }
+  @keyframes page-in { from { opacity: 0; transform: scale(.985); } }
+  @media (prefers-reduced-motion: reduce) {
+    .pop, .fadein, main.wrap, .rv main.wrap > .in ol > li, .rv main.wrap > .in tbody > tr { animation: none !important; }
   }
 </style>
