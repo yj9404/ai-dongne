@@ -14,7 +14,7 @@ export function countUp(el: HTMLElement, ms = 650) {
   const fmt = (v: number) => { const s = v.toFixed(dec); return comma ? Number(s).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : s; };
   const t0 = performance.now();
   const step = (now: number) => {
-    const t = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - t, 3);
+    const t = Math.max(0, Math.min(1, (now - t0) / ms)), e = 1 - Math.pow(1 - t, 3);
     el.textContent = pre + fmt(end * e) + post;
     if (t < 1) requestAnimationFrame(step); else el.textContent = target;
   };

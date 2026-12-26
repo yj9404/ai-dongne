@@ -84,7 +84,7 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
   @media (prefers-reduced-motion: reduce) { .mappanel { animation: none; } }
   .tabs label { cursor: pointer; position: relative; z-index: 1; transition: color .25s, background .25s; }
   .tabs { position: relative; }
-  .tabs .pill { position: absolute; left: 0; top: 0; background: #141414; border-radius: 999px; transition: transform .38s cubic-bezier(.3,1.25,.5,1), width .38s cubic-bezier(.2,.8,.2,1); z-index: 0; pointer-events: none; }
+  .tabs :global(.pill) { position: absolute; left: 0; top: 0; background: #141414; border-radius: 999px; transition: transform .38s cubic-bezier(.3,1.25,.5,1), width .38s cubic-bezier(.2,.8,.2,1); z-index: 0; pointer-events: none; }
   .maptabs.has-pill .tabs label { background: transparent !important; }
   .mappanel.morph .pop { animation: none; }
   .panelhead { margin: 0 0 6px; color: var(--ink2); }
@@ -92,7 +92,7 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
   .mappanel ol > li { animation: rise .45s cubic-bezier(.2,.8,.2,1) backwards; }
   .mappanel ol > li:nth-child(2) { animation-delay: 40ms; } .mappanel ol > li:nth-child(3) { animation-delay: 80ms; }
   .mappanel ol > li:nth-child(4) { animation-delay: 120ms; } .mappanel ol > li:nth-child(5) { animation-delay: 160ms; }
-  @media (prefers-reduced-motion: reduce) { .mappanel ol > li, .tabs .pill { animation: none; transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .mappanel ol > li, .tabs :global(.pill) { animation: none; transition: none; } }
   .kmap { width: 100%; max-width: 460px; background: #eef1f4; }
   ol { padding-left: 20px; } ol li { margin: 4px 0; }
 </style>
