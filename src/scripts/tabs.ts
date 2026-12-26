@@ -41,6 +41,6 @@ export function initTabs() {
       if (!o) return;
       try { c.animate([{ r: `${o.r}px`, fill: o.f }, { r: `${c.getAttribute('r')}px`, fill: c.getAttribute('fill')! }] as any, { duration: 520, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch {}
     });
-    setTimeout(() => to.classList.remove('morph'), 600);
+    // morph 클래스는 남겨 둔다: 지우면 CSS 팝인이 다시 시작돼 원이 한 번 사라진다
   }));
 }
