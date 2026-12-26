@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { CATEGORIES, byId } from './lib/categories.mjs';
-import { buildIndex, matchName, normName } from './lib/normalize.mjs';
+import { buildIndex, matchName, normName, jaroWinkler } from './lib/normalize.mjs';
 import { ROOT, readJson, writeJson, log } from './lib/util.mjs';
 
 const GR = path.join(ROOT, 'data-cache/genrank');
@@ -109,6 +109,9 @@ function project(rows, geo) {
 
 const pages = [];
 const places = new Map();
+// 매칭 점검용(AUDIT_REGIONS=서울강남,전주 처럼 지역 slug): 저장소에 넣지 않고 Actions 산출물로만 받는다.
+const AUDIT = new Set((process.env.AUDIT_REGIONS || '').split(',').filter(Boolean));
+const audit = [];
 const snapshot = { week, pages: {} };
 
 for (const q of meta.questions) {
@@ -142,6 +145,18 @@ for (const q of meta.questions) {
       if (c.kind === 'exact') closedSaid.push({ ...base, pub: c.row.name, closed: ymd(c.row.closed), addr: c.row.road || c.row.lot });
       else unmatched.push(base);
     }
+  }
+  if (AUDIT.has(q.region)) {
+    const near = (nm) => {
+      const a = normName(nm).core;
+      return rows.map((r) => ({ n: r.name, s: jaroWinkler(a, normName(r.name).core), a: r.road || r.lot }))
+        .sort((x, y) => y.s - x.s).slice(0, 3).map((x) => `${x.n} (${x.s.toFixed(2)}) ${x.a ?? ''}`);
+    };
+    audit.push({ cat: q.cat, region: q.region, N: rows.length,
+      known: known.map((k) => ({ ai: k.name, pub: k.pub, est: k.est, addr: k.addr, models: k.models })),
+      brands: brands.map((b) => ({ ai: b.name, stores: b.stores })),
+      closed: closedSaid.map((c) => ({ ai: c.name, pub: c.pub, closed: c.closed, addr: c.addr })),
+      unmatched: unmatched.map((u) => ({ ai: u.name, models: u.models, near: near(u.name) })) });
   }
   const N = rows.length, K = known.length, KX = known.filter((k) => !k.est).length;
   const byDong = new Map();
@@ -222,3 +237,5 @@ await writeJson(path.join(OUT, 'index.json'), {
 });
 await writeJson(path.join(ROOT, 'data-cache/snapshot.json'), snapshot);
 log(`페이지 ${pages.length}개, 업소 페이지 ${placeList.length}개 (측정 주 ${week})`);
+
+if (AUDIT.size) await writeJson(path.join(ROOT, 'data-cache', 'audit.json'), audit);

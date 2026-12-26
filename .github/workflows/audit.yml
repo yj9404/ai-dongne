@@ -1,0 +1,31 @@
+name: 매칭 점검
+# 손 검수용: 지정한 지역의 AI 이름 ↔ 공공데이터 짝 목록을 산출물(1일 보관)로만 남긴다. 배포하지 않는다.
+on:
+  workflow_dispatch:
+    inputs:
+      regions: { description: '지역 slug(쉼표)', default: 'seoul-gangnam,jeonju' }
+permissions: { contents: read, actions: read }
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: 공공데이터 가져오기
+        run: |
+          mkdir -p data-cache/public
+          git fetch --depth 1 origin public-data
+          git --work-tree=data-cache/public checkout FETCH_HEAD -- .
+          git reset -q
+      - uses: actions/cache/restore@v4
+        with:
+          path: data-cache/genrank
+          key: genrank-audit-${{ github.run_id }}
+          restore-keys: genrank-
+      - run: node scripts/build-data.mjs
+        env: { AUDIT_REGIONS: '${{ inputs.regions }}' }
+      - uses: actions/upload-artifact@v4
+        with: { name: audit, path: data-cache/audit.json, retention-days: 1 }
