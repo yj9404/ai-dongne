@@ -1,0 +1,49 @@
+name: 공공데이터 동기화
+# 행안부 인허가 데이터는 서비스마다 하루 호출 한도가 있어 매일 조금씩 이어 받는다.
+on:
+  schedule: [{ cron: '0 18 * * *' }]   # 매일 03:00 KST
+  workflow_dispatch:
+    inputs:
+      budget: { description: '서비스별 호출 예산', default: '450' }
+permissions: { contents: write }
+concurrency: { group: public-data, cancel-in-progress: false }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATA_GO_KR_KEY: ${{ secrets.DATA_GO_KR_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: 지난번 데이터 가져오기
+        run: |
+          mkdir -p data-cache/public
+          if git ls-remote --exit-code origin public-data >/dev/null; then
+            git fetch --depth 1 origin public-data
+            git --work-tree=data-cache/public checkout FETCH_HEAD -- .
+            git reset -q
+          fi
+      # GenRank 캐시가 7일 동안 안 쓰이면 지워지므로 매일 한 번 건드려 둔다.
+      - uses: actions/cache/restore@v4
+        with: { path: data-cache/genrank, key: genrank-keepalive, restore-keys: genrank- }
+      - name: 동기화
+        if: env.DATA_GO_KR_KEY != ''
+        run: node scripts/sync-public.mjs
+        env: { CALL_BUDGET: '${{ inputs.budget || 450 }}' }
+      - name: public-data 브랜치에 올리기
+        if: env.DATA_GO_KR_KEY != ''
+        run: |
+          cd data-cache/public
+          rm -rf .git && git init -q -b public-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > README.md <<'MD'
+          # public-data
+          행정안전부 지방행정 인허가 데이터(공공데이터포털)를 지역별로 받아 정리한 것입니다. 전화번호는 저장하지 않습니다.
+          출처: 행정안전부 의원·휴게음식점·미용업 조회서비스. 매일 자동으로 갱신되며 이 브랜치는 매번 새로 덮어씁니다.
+          MD
+          git add -A && git commit -q -m "공공데이터 동기화 $(date -u +%F)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" public-data

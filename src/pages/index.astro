@@ -1,0 +1,77 @@
+---
+import Base from '../layouts/Base.astro';
+import SourceLine from '../components/SourceLine.astro';
+import { index, catById, regionBySlug, pct, num } from '../lib/data';
+const cats = index.categories.filter((c: any) => c.pages > 0);
+const first = index.pages.find((p: any) => p.region === 'seoul-gangnam' && p.cat === 'dental') ?? index.pages[0];
+const t = index.totals;
+// 전국 점 지도: 경도 125.6~130.0, 위도 33.9~38.4 범위를 그대로 펼친다(대략적인 위치).
+const W = 440, H = 520, X0 = 125.9, X1 = 129.7, Y0 = 34.4, Y1 = 38.1;
+const k = Math.cos(36.2 * Math.PI / 180);
+const px = (ll: number[]) => [((ll[0] - X0) * k) / ((X1 - X0) * k) * (W - 40) + 20, (Y1 - ll[1]) / (Y1 - Y0) * (H - 40) + 20];
+const shade = (r: number | null) => r === null ? '#e4e4e4' : `rgba(11,87,208,${Math.min(1, 0.15 + r * 6)})`;
+const worst = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.N >= 20).sort((a: any, b: any) => (a.rate ?? 0) - (b.rate ?? 0)).slice(0, 5);
+const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.N >= 20).sort((a: any, b: any) => (b.rate ?? 0) - (a.rate ?? 0)).slice(0, 5);
+---
+<Base title="AI가 아는 우리 동네" description={`AI에게 동네 병원·카페·미용실을 추천해 달라고 하면 실제 업소 중 몇 곳이나 나올까요? 전국 ${index.regions.length}개 지역 ${cats.length}개 업종을 매주 측정한 GenRank 응답과 공공데이터를 겹쳐 봤어요.`} path="/">
+  {first && <h1>{first.label} {catById[first.cat].ko} {num(first.N)}곳 중 AI가 추천하는 곳은 <span class="ai">{num(first.K)}곳</span>이에요.</h1>}
+  <p class="lede">AI 6종(챗봇과 네이버·구글 AI 답변)에게 “우리 동네 ○○ 추천해 줘”라고 물은 결과를 행정안전부 인허가 데이터의 실제 업소와 맞춰 봤어요. 전국 {index.regions.length}개 지역, {cats.length}개 업종, 업소 {num(t.N)}곳 중 AI가 이름을 댄 곳은 {num(t.K)}곳({pct(t.N ? t.K / t.N : null)})이에요.</p>
+  <SourceLine week={index.week} />
+
+  <form class="regionsearch" action="/" onsubmit="return false">
+    <label for="rs" class="muted">우리 동네 찾기</label>
+    <input type="search" id="rs" list="regionlist" placeholder="예: 강남, 분당, 해운대" />
+    <datalist id="regionlist">{index.regions.map((r: any) => <option value={r.label} />)}</datalist>
+  </form>
+  <div class="chips" style="margin-top:10px">{cats.map((c: any) => <a class="chip" href={`/${c.id}`}>{c.ko} {pct(c.rate)}</a>)}</div>
+
+  <h2>지역별 AI 인지율</h2>
+  <div class="maptabs">
+    {cats.map((c: any, i: number) => <input type="radio" name="mapcat" id={`mc-${c.id}`} checked={i === 0} />)}
+    <div class="chips tabs">{cats.map((c: any) => <label class="chip" for={`mc-${c.id}`}>{c.ko}</label>)}</div>
+    {cats.map((c: any) => (
+      <div class={`mappanel mp-${c.id}`}>
+        <div class="grid2">
+          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${c.ko} 지역별 AI 인지율 지도`} class="kmap">
+            {index.regions.filter((r: any) => r.ll).map((r: any) => {
+              const p = index.pages.find((x: any) => x.cat === c.id && x.region === r.slug);
+              const [x, y] = px(r.ll);
+              return <a href={p ? `/${c.id}/${r.slug}` : undefined}><circle cx={x} cy={y} r={p ? Math.max(5, Math.min(16, Math.sqrt(p.N) / 2.2)) : 4} fill={shade(p?.rate ?? null)} stroke="#fff" stroke-width="1.5"><title>{r.label} {p ? `${pct(p.rate)} (${p.K}/${p.N})` : '측정 안 함'}</title></circle></a>;
+            })}
+          </svg>
+          <div>
+            <h3>AI가 가장 모르는 동네</h3>
+            <ol>{worst(c.id).map((p: any) => <li><a href={`/${c.id}/${p.region}`}>{p.label}</a> <span class="muted">{num(p.N)}곳 중 {p.K}곳, {pct(p.rate)}</span></li>)}</ol>
+            <h3>AI가 가장 잘 아는 동네</h3>
+            <ol>{best(c.id).map((p: any) => <li><a href={`/${c.id}/${p.region}`}>{p.label}</a> <span class="muted">{num(p.N)}곳 중 {p.K}곳, {pct(p.rate)}</span></li>)}</ol>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+  <p class="muted">원 크기는 업소 수, 진하기는 AI 인지율이에요. 위치는 업소 좌표 평균이라 대략적이에요.</p>
+
+  <h2>모든 지역</h2>
+  <table>
+    <thead><tr><th>지역</th>{cats.map((c: any) => <th class="n">{c.ko}</th>)}</tr></thead>
+    <tbody>{index.regions.map((r: any) => (
+      <tr><td>{r.label}</td>{cats.map((c: any) => { const p = index.pages.find((x: any) => x.cat === c.id && x.region === r.slug); return <td class="n">{p ? <a href={`/${c.id}/${r.slug}`}>{pct(p.rate)}</a> : <span class="muted">–</span>}</td>; })}</tr>
+    ))}</tbody>
+  </table>
+  <p class="muted">–는 GenRank가 아직 그 동네 그 업종을 측정하지 않는 곳이에요.</p>
+</Base>
+<script>
+  const rs = document.getElementById('rs') as HTMLInputElement;
+  const regions = JSON.parse(document.getElementById('rdata')!.textContent!);
+  rs.addEventListener('change', () => { const r = regions.find((x: any) => x.l === rs.value.trim() || x.l.includes(rs.value.trim())); if (r) location.href = `/${r.c}/${r.s}`; });
+</script>
+<script type="application/json" id="rdata" set:html={JSON.stringify(index.regions.map((r: any) => ({ l: r.label, s: r.slug, c: r.cats[0] })))}></script>
+<style>
+  .regionsearch { margin-top: 20px; max-width: 420px; }
+  .maptabs > input { position: absolute; opacity: 0; pointer-events: none; }
+  .mappanel { display: none; margin-top: 14px; }
+  .tabs label { cursor: pointer; }
+  .kmap { width: 100%; max-width: 440px; background: var(--soft); }
+  ol { padding-left: 20px; } ol li { margin: 4px 0; }
+</style>
+<style is:inline set:html={index.categories.map((c) => `#mc-${c.id}:checked ~ .mp-${c.id}{display:block}#mc-${c.id}:checked ~ .tabs label[for=mc-${c.id}]{background:#141414;color:#fff}`).join('')}></style>

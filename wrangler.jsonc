@@ -1,0 +1,8 @@
+{
+  // 정적 파일만 올리는 Worker. 데이터는 빌드 때 GitHub Actions에서 받아 HTML로 구워 둔다.
+  "name": "ai-dongne",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "not_found_handling": "404-page" },
+  "routes": [{ "pattern": "ai-dongne.0jin.app", "custom_domain": true }],
+  "workers_dev": false
+}

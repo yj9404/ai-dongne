@@ -1,0 +1,30 @@
+{
+  "name": "ai-dongne",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI가 아는 우리 동네: GenRank AI 응답과 행정안전부 인허가 데이터를 겹쳐 AI가 모르는 동네를 보여 주는 정적 사이트",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "discover": "node scripts/discover.mjs",
+    "sync:public": "node scripts/sync-public.mjs",
+    "fetch:genrank": "node scripts/fetch-genrank.mjs",
+    "build:data": "node scripts/build-data.mjs",
+    "sample": "node scripts/make-sample.mjs",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test scripts/test/*.test.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "astro": "^7.5.3",
+    "proj4": "^2.23.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0"
+  }
+}

@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import SourceLine from '../../components/SourceLine.astro';
+import { index, loadPage, catById, grQuestion, modelName, placeHref, places } from '../../lib/data';
+export function getStaticPaths() {
+  return index.pages.map((p: any) => ({ params: { slug: p.q }, props: { cat: p.cat, region: p.region } }));
+}
+const { cat, region } = Astro.props as any;
+const p = loadPage(cat, region);
+const placeSet = new Set(places.map((x: any) => x.name));
+const placeOf = Object.fromEntries(places.map((x: any) => [x.name, x.slug]));
+---
+<Base title={`“${p.question.text}” AI 답변 정리`} description={`“${p.question.text}”에 AI 6종이 어떤 업소를 말했고 어디를 인용했는지 정리했어요(${p.week} 주). 출처: GenRank.com`} path={`/q/${p.question.slug}`}>
+  <p class="muted"><a href={`/${cat}/${region}`}>{p.label} {catById[cat].ko}</a></p>
+  <h1>“{p.question.text}”</h1>
+  <p class="lede">{p.week} 주에 AI 6종이 이 질문에 답하며 말한 업소와 인용한 출처예요. 답변 원문은 <a href={grQuestion(p.question.slug)}>GenRank 질문 페이지</a>에서 볼 수 있어요.</p>
+  <SourceLine week={p.week} />
+  {p.responses.map((r: any) => (
+    <section>
+      <h2>{modelName(r.model, p.models)}</h2>
+      {r.status !== 'ok' ? <p class="muted">이번 주 응답이 없어요.</p> : (
+        <>
+          <p>{r.names.length ? r.names.map((n: string, i: number) => <>{i > 0 && ', '}{placeSet.has(n) ? <a href={placeHref(placeOf[n])}>{n}</a> : n}</>) : '업소 이름을 말하지 않았어요.'}</p>
+          {r.domains.length > 0 && <p class="muted">인용: {r.domains.join(', ')}</p>}
+        </>
+      )}
+    </section>
+  ))}
+  <SourceLine week={p.week} />
+</Base>

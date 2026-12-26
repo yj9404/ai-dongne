@@ -1,0 +1,5 @@
+---
+interface Props { week: string; from?: string | null; to?: string | null; extra?: string }
+const { week, from, to, extra } = Astro.props;
+---
+<p class="src-line"><strong>출처: GenRank.com</strong> ({from && to ? `${from}~${to} 4주` : `${week} 주`} 측정){extra ? ` · ${extra}` : ''}</p>

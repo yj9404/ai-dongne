@@ -1,0 +1,101 @@
+---
+import { index } from '../lib/data';
+interface Props { title: string; description: string; path: string; ogTitle?: string }
+const { title, description, path } = Astro.props;
+const full = title === 'AI가 아는 우리 동네' ? title : `${title} | AI가 아는 우리 동네`;
+const canonical = new URL(path, Astro.site).href;
+const cats = index.categories.filter((c: any) => c.pages > 0);
+---
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{full}</title>
+  <meta name="description" content={description} />
+  <link rel="canonical" href={canonical} />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="AI가 아는 우리 동네" />
+  <meta property="og:title" content={full} />
+  <meta property="og:description" content={description} />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={new URL('/og.png', Astro.site).href} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="sitemap" href="/sitemap-index.xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  {index.sample && <meta name="robots" content="noindex" />}
+  <slot name="head" />
+</head>
+<body>
+  {index.sample && <div class="sample-banner">개발용 가짜 데이터로 만든 화면이에요. 숫자는 실제가 아닙니다.</div>}
+  <header class="site-head">
+    <div class="wrap head-row">
+      <a href="/" class="brand">AI가 아는 <b>우리 동네</b></a>
+      <nav class="cats" aria-label="업종">
+        {cats.map((c: any) => <a href={`/${c.id}`}>{c.ko}</a>)}
+        <a href="/about">방법</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap"><slot /></main>
+  <footer class="site-foot">
+    <div class="wrap">
+      <p class="src"><strong>출처: GenRank.com</strong> ({index.week} 주 측정, 최근 4주 지역 질문 응답) · 행정안전부 지방행정 인허가 데이터(의원·휴게음식점·미용업, 공공데이터포털)</p>
+      <p>AI가 이름을 댄다는 것은 품질이나 인기를 뜻하지 않아요. 이 사이트의 비율은 GenRank 응답과 공공데이터를 겹쳐 이 사이트가 계산한 값이며 GenRank.com의 공식 지표가 아닙니다.</p>
+      <p><a href="/about">계산 방법과 한계</a> · <a href="https://github.com/yj9404/ai-dongne">GitHub</a> · 매주 월요일 갱신</p>
+    </div>
+  </footer>
+</body>
+</html>
+<style is:global>
+  :root { --ink:#141414; --ink2:#555; --ink3:#8a8a8a; --line:#e4e4e4; --bg:#fff; --soft:#f6f6f4; --ai:#0b57d0; --ai-soft:#e3ecfb; --gray:#c4c4c4; --warn:#a14a00; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif; line-height:1.6; font-size:16px; word-break:keep-all; }
+  a { color:inherit; text-underline-offset:3px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 20px; }
+  .sample-banner { background:#fff4d6; color:#6b4b00; text-align:center; font-size:14px; padding:6px; }
+  .site-head { border-bottom:2px solid var(--ink); }
+  .head-row { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px 20px; padding-top:16px; padding-bottom:12px; }
+  .brand { font-size:20px; text-decoration:none; letter-spacing:-0.02em; }
+  .brand b { font-weight:800; }
+  .cats { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:15px; }
+  .cats a { text-decoration:none; color:var(--ink2); }
+  .cats a:hover { color:var(--ink); text-decoration:underline; }
+  main { padding-top: 28px; padding-bottom: 56px; }
+  h1 { font-size: clamp(26px, 5vw, 38px); line-height:1.25; letter-spacing:-0.03em; margin:0 0 12px; font-weight:800; }
+  h2 { font-size: 21px; letter-spacing:-0.02em; margin: 44px 0 10px; padding-top: 14px; border-top:1px solid var(--ink); }
+  h3 { font-size: 17px; margin: 24px 0 8px; }
+  p { margin: 0 0 12px; }
+  .lede { font-size: 18px; color: var(--ink2); max-width: 46em; }
+  .muted { color: var(--ink3); font-size: 14px; }
+  .src-line { font-size: 13px; color: var(--ink2); margin-top: 6px; }
+  .src-line strong { color: var(--ink); }
+  .big { font-size: clamp(44px, 10vw, 72px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--ai); }
+  .ai { color: var(--ai); }
+  table { width:100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align:left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13px; color: var(--ink3); font-weight: 600; }
+  td.n, th.n { text-align:right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { height: 8px; background: var(--soft); border-radius: 1px; min-width: 60px; position: relative; }
+  .bar > i { position:absolute; left:0; top:0; bottom:0; background: var(--ai); border-radius:1px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { display:inline-block; border:1px solid var(--ink); padding:4px 12px; border-radius: 999px; text-decoration:none; font-size:15px; }
+  .chip.on { background: var(--ink); color:#fff; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  @media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }
+  .tag { display:inline-block; font-size:12px; padding: 0 6px; border:1px solid var(--line); border-radius:3px; color:var(--ink2); margin-left:4px; vertical-align: 1px; }
+  .tag.est { color: var(--ink3); border-style: dashed; }
+  .note { background: var(--soft); padding: 12px 14px; font-size: 14px; color: var(--ink2); border-left: 3px solid var(--ink); }
+  .site-foot { border-top: 2px solid var(--ink); padding: 20px 0 40px; font-size: 13px; color: var(--ink2); }
+  .site-foot .src { color: var(--ink); }
+  ul.plain { list-style:none; padding:0; margin:0; }
+  ul.plain li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .legend { display:flex; gap:16px; font-size:13px; color:var(--ink2); align-items:center; flex-wrap: wrap; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; vertical-align:-1px; margin-right:4px; }
+  .dot.k { background: var(--ai); } .dot.u { background: var(--gray); } .dot.e { background: #fff; border: 2px solid var(--ai); }
+  input[type=search] { font: inherit; width: 100%; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 0; font-size: 17px; }
+  input[type=search]:focus { outline: 3px solid var(--ai-soft); }
+</style>

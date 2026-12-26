@@ -1,0 +1,22 @@
+---
+// 업소 좌표 점 지도. list 항목: [이름, 동, flag(0 모름·1 AI가 앎·2 추정), x, y, 개설연도]
+interface Props { list: any[]; w: number; h: number; label: string }
+const { list, w, h, label } = Astro.props;
+const pts = list.map((r, i) => ({ i, f: r[2], x: r[3], y: r[4], n: r[0], d: r[1] })).filter((p) => p.x >= 0);
+const unknown = pts.filter((p) => !p.f), known = pts.filter((p) => p.f);
+---
+{w > 0 ? (
+<figure class="dotmap">
+  <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={label} id="dotmap">
+    <g fill="#c4c4c4" fill-opacity="0.7">{unknown.map((p) => <circle cx={p.x} cy={p.y} r="5" data-i={p.i} />)}</g>
+    <g>{known.map((p) => <circle cx={p.x} cy={p.y} r="9" data-i={p.i} fill={p.f === 1 ? '#0b57d0' : '#fff'} stroke="#0b57d0" stroke-width="3"><title>{p.n} ({p.d})</title></circle>)}</g>
+    <circle id="dotmap-hit" r="16" fill="none" stroke="#141414" stroke-width="4" cx="-50" cy="-50" />
+  </svg>
+  <figcaption class="legend"><span><i class="dot k"></i>AI가 이름을 댄 곳</span><span><i class="dot e"></i>추정 매칭</span><span><i class="dot u"></i>AI가 말하지 않은 곳</span><span class="muted">점 위치는 인허가 좌표 기준</span></figcaption>
+</figure>
+) : <p class="muted">좌표가 있는 업소가 없어 지도를 그리지 못했어요.</p>}
+<style>
+  .dotmap { margin: 8px 0 0; }
+  .dotmap svg { width: 100%; height: auto; max-height: 70vh; background: var(--soft); display:block; }
+  .dotmap figcaption { margin-top: 8px; }
+</style>

@@ -1,0 +1,43 @@
+---
+import Base from '../../layouts/Base.astro';
+import SourceLine from '../../components/SourceLine.astro';
+import { index, pct, num, grCategory, TYPE_KO } from '../../lib/data';
+export function getStaticPaths() {
+  return index.categories.filter((c: any) => c.pages > 0).map((c: any) => ({ params: { cat: c.id } }));
+}
+const { cat } = Astro.params as { cat: string };
+const c = index.categories.find((x: any) => x.id === cat);
+const rows = index.pages.filter((p: any) => p.cat === cat).sort((a: any, b: any) => (b.rate ?? 0) - (a.rate ?? 0));
+const missing = index.regions.filter((r: any) => !r.cats.includes(cat));
+const maxRate = Math.max(...rows.map((r: any) => r.rate ?? 0), 0.01);
+const typeTotal = c.citationTypes.reduce((s: number, t: any) => s + t.n, 0);
+---
+<Base title={`전국 ${c.ko}, AI는 몇 곳을 알까`} description={`전국 ${rows.length}개 지역 ${c.ko} ${num(c.N)}곳 중 AI 답변에 이름이 나온 곳은 ${num(c.K)}곳(${pct(c.rate)})이에요. 지역별로 비교해 보세요. 출처: GenRank.com`} path={`/${cat}`}>
+  <h1>전국 {c.ko} {num(c.N)}곳 중 AI가 이름을 댄 곳은 <span class="ai">{num(c.K)}곳</span></h1>
+  <p class="big">{pct(c.rate)}</p>
+  <p class="lede">{rows.length}개 지역에서 AI 6종에게 “○○ {c.ko} 추천해 줘”라고 물었을 때 최근 4주 동안 이름이 나온 곳을 영업 중인 {c.ko}와 맞춘 비율이에요.</p>
+  <SourceLine week={index.week} extra="행정안전부 인허가 데이터" />
+
+  <h2>지역별 비교</h2>
+  <table>
+    <thead><tr><th>지역</th><th class="n">업소</th><th class="n">AI가 말한 곳</th><th class="n">비율</th><th></th></tr></thead>
+    <tbody>{rows.map((p: any) => (
+      <tr><td><a href={`/${cat}/${p.region}`}>{p.label}</a></td><td class="n">{num(p.N)}</td><td class="n">{p.K}</td><td class="n">{pct(p.rate)}</td><td style="width:30%"><div class="bar"><i style={`width:${((p.rate ?? 0) / maxRate) * 100}%`}></i></div></td></tr>
+    ))}</tbody>
+  </table>
+  {missing.length > 0 && <p class="muted">GenRank가 아직 이 동네 {c.ko}는 측정하지 않아요: {missing.map((r: any) => r.label).join(', ')}</p>}
+
+  {typeTotal > 0 && (
+    <>
+      <h2>AI는 {c.ko} 정보를 어디서 가져올까</h2>
+      <p>전국 {c.ko} 질문 답변에 인용된 출처를 종류별로 나눴어요{c.citationWeek ? ` (${c.citationWeek} 주)` : ''}.</p>
+      <table>
+        <tbody>{c.citationTypes.sort((a: any, b: any) => b.n - a.n).map((t: any) => (
+          <tr><td>{TYPE_KO[t.type] ?? t.type}</td><td class="n">{pct(t.n / typeTotal)}</td><td style="width:50%"><div class="bar"><i style={`width:${(t.n / typeTotal) * 100}%`}></i></div></td></tr>
+        ))}</tbody>
+      </table>
+    </>
+  )}
+  {c.key && <p><a href={grCategory(c.key)}>GenRank에서 {c.ko} 전체 보기</a></p>}
+  <SourceLine week={index.week} />
+</Base>

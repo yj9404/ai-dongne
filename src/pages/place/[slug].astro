@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import SourceLine from '../../components/SourceLine.astro';
+import { index, places, catById, grEntity, grQuestion } from '../../lib/data';
+export function getStaticPaths() {
+  return places.map((p: any) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props as any;
+const s0 = p.seen[0];
+const title = `${p.name}, AI 답변에 나오는 곳`;
+const desc = `${s0.label} ${catById[s0.cat].ko} 질문에서 AI ${p.models}종이 ${p.name}을(를) 언급했어요. 어떤 출처와 함께 나왔는지 보여 드려요. 출처: GenRank.com`;
+---
+<Base title={title} description={desc} path={`/place/${p.slug}`}>
+  <p class="muted"><a href={`/${s0.cat}/${s0.region}`}>{s0.label} {catById[s0.cat].ko}</a></p>
+  <h1>{p.name}</h1>
+  {p.seen.map((s: any) => (
+    <section>
+      <p class="lede">“{s.label} {catById[s.cat].ko}” 질문에서 최근 4주 동안 AI 6종 중 <strong class="ai">{s.models}종</strong>이 {s.mentions}번 언급했어요.{s.brand && ' 체인 이름으로만 언급돼 어느 매장인지는 알 수 없어요.'}</p>
+      <ul class="plain">
+        {s.pub && <li>공공데이터 등록 이름: {s.pub}{s.opened && ` (${s.opened}년 인허가)`}</li>}
+        {s.addr && <li>주소: {s.addr}</li>}
+        {!s.pub && !s.brand && <li class="muted">공공데이터에서 같은 이름의 영업 중인 업소를 찾지 못했어요.</li>}
+        {s.domains.length > 0 && <li>이 업소가 나온 답변의 출처: {[...new Set(s.domains)].join(', ')}</li>}
+        <li><a href={`/q/${s.q}`}>질문 자세히 보기</a> · <a href={grQuestion(s.q)}>GenRank 질문 페이지</a></li>
+      </ul>
+    </section>
+  ))}
+  <p><a href={grEntity(p.slug)}>GenRank에서 {p.name} 보기</a></p>
+  <p class="note">AI가 이름을 댄다는 것은 품질이나 인기를 뜻하지 않아요. 사장님이라면 위 출처에 가게 정보가 정확히 올라가 있는지 먼저 확인해 보세요.</p>
+  <SourceLine week={index.week} />
+</Base>
