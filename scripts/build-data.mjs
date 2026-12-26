@@ -75,21 +75,36 @@ function pageCitations(result) {
   return { answers, top: [...m.values()].sort((a, b) => b.answers - a.answers || a.domain.localeCompare(b.domain)).slice(0, 3) };
 }
 
-function project(rows) {
+// 지도 투영: 행정동 경계 범위(data/geo/regions)에 맞춘다. 경계가 없으면 업소 좌표 1~99% 범위.
+function project(rows, geo) {
   const pts = rows.filter((r) => r.ll);
-  if (!pts.length) return { w: 0, h: 0 };
-  const lons = pts.map((r) => r.ll[0]).sort((a, b) => a - b), lats = pts.map((r) => r.ll[1]).sort((a, b) => a - b);
-  // 외딴 점 때문에 지도가 쪼그라들지 않게 1~99% 범위로 자른다.
-  const q = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * p)))];
-  const x0 = q(lons, 0.01), x1 = q(lons, 0.99), y0 = q(lats, 0.01), y1 = q(lats, 0.99);
+  let x0, x1, y0, y1;
+  if (geo) [x0, y0, x1, y1] = geo.bbox;
+  else {
+    if (!pts.length) return { w: 0, h: 0, paths: [] };
+    const lons = pts.map((r) => r.ll[0]).sort((a, b) => a - b), lats = pts.map((r) => r.ll[1]).sort((a, b) => a - b);
+    const q = (a, p) => a[Math.min(a.length - 1, Math.max(0, Math.round((a.length - 1) * p)))];
+    x0 = q(lons, 0.01); x1 = q(lons, 0.99); y0 = q(lats, 0.01); y1 = q(lats, 0.99);
+  }
   const k = Math.cos(((y0 + y1) / 2) * Math.PI / 180);
   const wspan = Math.max((x1 - x0) * k, 1e-4), hspan = Math.max(y1 - y0, 1e-4);
-  const W = 1000, H = Math.round(Math.min(1400, Math.max(500, (W * hspan) / wspan)));
+  const W = 1000, H = Math.round(Math.min(1300, Math.max(450, (W * hspan) / wspan)));
+  const sx = (lon) => Math.round((((lon - x0) * k) / wspan) * (W - 20) + 10);
+  const sy = (lat) => Math.round(((y1 - lat) / hspan) * (H - 20) + 10);
   for (const r of pts) {
-    r._x = Math.round(Math.min(1, Math.max(0, ((r.ll[0] - x0) * k) / wspan)) * (W - 20) + 10);
-    r._y = Math.round(Math.min(1, Math.max(0, (y1 - r.ll[1]) / hspan)) * (H - 20) + 10);
+    const x = sx(r.ll[0]), y = sy(r.ll[1]);
+    if (x < 0 || x > W || y < 0 || y > H) continue; // 경계 밖(주소 오류 등)은 지도에서 뺀다
+    r._x = x; r._y = y;
   }
-  return { w: W, h: H };
+  const paths = (geo?.dongs ?? []).map((d) => ({
+    name: d.name,
+    d: d.rings.map((ring) => {
+      let out = '', px = null, py = null;
+      for (const [lon, lat] of ring) { const x = sx(lon), y = sy(lat); if (x === px && y === py) continue; out += `${out ? 'L' : 'M'}${x} ${y}`; px = x; py = y; }
+      return out + 'Z';
+    }).join(''),
+  }));
+  return { w: W, h: H, paths };
 }
 
 const pages = [];
@@ -135,7 +150,8 @@ for (const q of meta.questions) {
     const x = byDong.get(d) ?? { dong: d, n: 0, k: 0 };
     x.n++; if (r._flag) x.k++; byDong.set(d, x);
   }
-  const box = project(rows);
+  const geo = await readJson(path.join(ROOT, 'data/geo/regions', `${reg.slug}.json`), null);
+  const box = project(rows, geo);
   const list = rows.map((r) => [r.name, r.dong || '', r._flag ?? 0, r._x ?? -1, r._y ?? -1, year(r.opened)]);
   const cit = pageCitations(result);
   const sortAi = (a, b) => b.models - a.models || b.mentions - a.mentions || a.name.localeCompare(b.name, 'ko');

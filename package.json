@@ -28,6 +28,7 @@
     "satori": "^0.67.1"
   },
   "devDependencies": {
+    "mapshaper": "^0.8.32",
     "wrangler": "^4.177.0"
   }
 }

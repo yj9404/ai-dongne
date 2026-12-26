@@ -44,6 +44,7 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
     <div class="wrap">
       <p class="src"><strong>출처: GenRank.com</strong> ({index.week} 주 측정, 최근 4주 지역 질문 응답) · 행정안전부 지방행정 인허가 데이터(의원·휴게음식점·미용업, 공공데이터포털)</p>
       <p>AI가 이름을 댄다는 것은 품질이나 인기를 뜻하지 않아요. 이 사이트의 비율은 GenRank 응답과 공공데이터를 겹쳐 이 사이트가 계산한 값이며 GenRank.com의 공식 지표가 아닙니다.</p>
+      <p>행정동 경계: 통계청 SGIS(<a href="https://github.com/vuski/admdongkor">vuski/admdongkor</a> 가공, CC BY 4.0)</p>
       <p><a href="/about">계산 방법과 한계</a> · <a href="https://github.com/yj9404/ai-dongne">GitHub</a> · 매주 월요일 갱신</p>
     </div>
   </footer>
@@ -64,7 +65,7 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
   .cats { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:15px; }
   .cats a { text-decoration:none; color:var(--ink2); }
   .cats a:hover { color:var(--ink); text-decoration:underline; }
-  main { padding-top: 28px; padding-bottom: 56px; }
+  main { padding-top: 44px; padding-bottom: 64px; }
   h1 { font-size: clamp(26px, 5vw, 38px); line-height:1.25; letter-spacing:-0.03em; margin:0 0 12px; font-weight:800; }
   h2 { font-size: 21px; letter-spacing:-0.02em; margin: 44px 0 10px; padding-top: 14px; border-top:1px solid var(--ink); }
   h3 { font-size: 17px; margin: 24px 0 8px; }

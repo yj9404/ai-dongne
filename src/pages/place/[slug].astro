@@ -14,18 +14,26 @@ const desc = `${s0.label} ${catById[s0.cat].ko} 질문에서 AI ${p.models}종�
   <p class="muted"><a href={`/${s0.cat}/${s0.region}`}>{s0.label} {catById[s0.cat].ko}</a></p>
   <h1>{p.name}</h1>
   {p.seen.map((s: any) => (
-    <section>
+    <section class="seen">
       <p class="lede">“{s.label} {catById[s.cat].ko}” 질문에서 최근 4주 동안 AI 6종 중 <strong class="ai">{s.models}종</strong>이 {s.mentions}번 언급했어요.{s.brand && ' 체인 이름으로만 언급돼 어느 매장인지는 알 수 없어요.'}</p>
-      <ul class="plain">
-        {s.pub && <li>공공데이터 등록 이름: {s.pub}{s.opened && ` (${s.opened}년 인허가)`}</li>}
-        {s.addr && <li>주소: {s.addr}</li>}
-        {!s.pub && !s.brand && <li class="muted">공공데이터에서 같은 이름의 영업 중인 업소를 찾지 못했어요.</li>}
-        {s.domains.length > 0 && <li>이 업소가 나온 답변의 출처: {[...new Set(s.domains)].join(', ')}</li>}
-        <li><a href={`/q/${s.q}`}>질문 자세히 보기</a> · <a href={grQuestion(s.q)}>GenRank 질문 페이지</a></li>
-      </ul>
+      <SourceLine week={index.week} />
+      <dl class="facts">
+        {s.pub && <><dt>등록 이름</dt><dd>{s.pub}{s.opened && <span class="muted"> · {s.opened}년 인허가</span>}</dd></>}
+        {s.addr && <><dt>주소</dt><dd>{s.addr}</dd></>}
+        {!s.pub && !s.brand && <><dt>공공데이터</dt><dd class="muted">같은 이름의 영업 중인 업소를 찾지 못했어요</dd></>}
+        {s.domains.length > 0 && <><dt>함께 인용된 출처</dt><dd>{[...new Set(s.domains)].join(', ')}</dd></>}
+      </dl>
+      <p class="links"><a href={`/q/${s.q}`}>질문 자세히 보기</a><a href={grQuestion(s.q)}>GenRank 질문 페이지</a><a href={grEntity(p.slug)}>GenRank에서 {p.name} 보기</a></p>
     </section>
   ))}
-  <p><a href={grEntity(p.slug)}>GenRank에서 {p.name} 보기</a></p>
-  <p class="note">AI가 이름을 댄다는 것은 품질이나 인기를 뜻하지 않아요. 사장님이라면 위 출처에 가게 정보가 정확히 올라가 있는지 먼저 확인해 보세요.</p>
-  <SourceLine week={index.week} />
+  <p class="muted tip">AI가 이름을 댄다는 것은 품질이나 인기를 뜻하지 않아요. 사장님이라면 위 출처에 가게 정보가 정확히 올라가 있는지 먼저 확인해 보세요.</p>
 </Base>
+<style>
+  .seen { margin-bottom: 28px; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 24px 0; }
+  .facts dt { color: var(--ink3); font-size: 14px; padding-top: 2px; }
+  .facts dd { margin: 0; }
+  .links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .tip { margin-top: 32px; }
+  @media (max-width: 520px) { .facts { grid-template-columns: 1fr; gap: 2px; } .facts dd { margin-bottom: 10px; } }
+</style>

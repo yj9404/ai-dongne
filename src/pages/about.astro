@@ -31,12 +31,13 @@ import { index, num } from '../lib/data';
   </ul>
 
   <h2>갱신</h2>
-  <p>매주 월요일 새벽 4시(한국 시간)에 GitHub Actions가 GenRank API와 공공데이터를 받아 페이지를 다시 만들어요. 지금 화면은 {index.week} 주 측정, {num(index.totals.pages)}개 지역×업종 페이지예요.</p>
+  <p>매주 월요일 새벽 4시(한국 시간)에 GenRank API와 공공데이터를 새로 받아 페이지를 다시 만들어요. 지금 화면은 {index.week} 주 측정, {num(index.totals.pages)}개 지역×업종 페이지예요.</p>
 
   <h2>출처</h2>
   <ul>
     <li><strong>출처: GenRank.com</strong> — AI 답변 측정 데이터 (<a href="https://www.genrank.com/api/v2/docs.md">API 문서</a>)</li>
     <li>행정안전부 지방행정 인허가 데이터: 의원·휴게음식점·미용업 조회서비스 (공공데이터포털)</li>
+    <li>행정동 경계: 통계청 통계지리정보서비스(SGIS), <a href="https://github.com/vuski/admdongkor">vuski/admdongkor</a> 가공본 (CC BY 4.0, 공공누리 1유형)</li>
   </ul>
   <p>코드와 지역 매핑표, 매칭 로직은 <a href="https://github.com/yj9404/ai-dongne">GitHub</a>에 공개했어요. GenRank 응답 원본은 약관에 따라 저장소에 넣지 않아요.</p>
 </Base>
