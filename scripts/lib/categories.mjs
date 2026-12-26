@@ -9,7 +9,9 @@ export const CATEGORIES = [
   { id: 'ortho', ko: '정형외과', keyPattern: /^services-health-orthopedics$/, service: 'clinics', unit: '곳',
     test: (r) => isMedClinic(r) && (/정형/.test(r.name) || firstSubject(r) === '정형외과') },
   { id: 'cafe', ko: '카페', keyPattern: /^places-cafes$/, service: 'rest_cafes', unit: '곳',
-    test: (r) => !r.bizType || /커피|카페|까페/.test(r.bizType) || /카페|커피|coffee|cafe/i.test(r.name) },
+    // 휴게음식점 중 커피숍·다방·찻집과 '기타 휴게음식점'(디저트·베이커리 카페 대부분이 여기 등록)을 카페로 센다.
+    // 편의점·백화점·패스트푸드·일반조리판매·역 구내 등은 뺀다.
+    test: (r) => !r.bizType || (!/편의점|백화점|패스트|일반조리|철도|역구내|김밥|도시락|푸드트럭|아이스크림|과자점|떡/.test(r.bizType) && /커피|카페|까페|다방|찻집|전통|기타/.test(r.bizType)) },
   { id: 'hair', ko: '미용실', keyPattern: /^services-beauty-hair$/, service: 'beauty_salons', unit: '곳',
     test: (r) => !r.bizType || /일반|헤어/.test(r.bizType) },
 ];

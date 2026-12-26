@@ -13,6 +13,7 @@ const BUDGET = Number(process.env.CALL_BUDGET || 900); // 서비스별 이번 �
 const MAX_AGE_DAYS = Number(process.env.MAX_AGE_DAYS || 6);
 const STATUS_FILTER = process.env.STATUS_FILTER ?? '01'; // 빈 값이면 전체를 받고 여기서 거른다
 const CLOSED_FOR = (process.env.CLOSED_FOR ?? 'clinics').split(',').filter(Boolean); // 폐업 기록도 받을 서비스
+const ROWS = Number(process.env.ROWS || 1000); // 실측: 한 번에 1,000행까지 됨
 const ONLY = (process.env.ONLY_SERVICES || '').split(',').filter(Boolean);
 
 const L = new LocalData(requireEnv('DATA_GO_KR_KEY'));
@@ -38,10 +39,10 @@ async function fetchAll(svc, org, statusCode, job) {
   let pageNo = job.nextPage ?? 1;
   for (;;) {
     if ((L.calls[svc] ?? 0) >= BUDGET) return { partial: true, rows, nextPage: pageNo, total: job.total };
-    const { items, total } = await L.page(svc, { pageNo, numOfRows: 100, cond });
+    const { items, total } = await L.page(svc, { pageNo, numOfRows: ROWS, cond });
     if (total !== null) job.total = total;
     rows.push(...items.map(slim));
-    if (!items.length || items.length < 100 || (job.total !== null && rows.length >= job.total)) return { partial: false, rows, total: job.total };
+    if (!items.length || items.length < ROWS || (job.total !== null && rows.length >= job.total)) return { partial: false, rows, total: job.total };
     pageNo++;
   }
 }
