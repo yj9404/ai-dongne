@@ -14,7 +14,7 @@ const MAX_AGE_DAYS = Number(process.env.MAX_AGE_DAYS || 6);
 const STATUS_FILTER = process.env.STATUS_FILTER ?? '01'; // 빈 값이면 전체를 받고 여기서 거른다
 const CLOSED_FOR = (process.env.CLOSED_FOR ?? 'clinics').split(',').filter(Boolean); // 폐업 기록도 받을 서비스
 const DEADLINE = Date.now() + Number(process.env.MAX_MINUTES || 95) * 60000; // Actions 시간 제한 전에 멈추고 받은 만큼 저장
-const ROWS = Number(process.env.ROWS || 1000); // 실측: 한 번에 1,000행까지 됨
+const ROWS = Number(process.env.ROWS || 100); // 2026-12-22 공지: *_v2는 numOfRows 최대 100(1,000은 응답 시간 초과)
 const ONLY = (process.env.ONLY_SERVICES || '').split(',').filter(Boolean);
 
 const L = new LocalData(requireEnv('DATA_GO_KR_KEY'));

@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       budget: { description: '서비스별 호출 예산', default: '900' }
-      rows: { description: '한 번에 받을 행 수(공지상 최대 100)', default: '1000' }
+      rows: { description: '한 번에 받을 행 수(공지상 최대 100)', default: '100' }
       only: { description: '이 서비스만(쉼표, 예: rest_cafes)', default: '' }
 permissions: { contents: write }
 concurrency: { group: public-data, cancel-in-progress: false }
@@ -34,7 +34,7 @@ jobs:
       - name: 동기화
         if: env.DATA_GO_KR_KEY != ''
         run: node scripts/sync-public.mjs
-        env: { CALL_BUDGET: '${{ inputs.budget || 900 }}', ROWS: '${{ inputs.rows || 1000 }}', ONLY_SERVICES: '${{ inputs.only }}' }
+        env: { CALL_BUDGET: '${{ inputs.budget || 900 }}', ROWS: '${{ inputs.rows || 100 }}', ONLY_SERVICES: '${{ inputs.only }}' }
       - name: public-data 브랜치에 올리기
         if: env.DATA_GO_KR_KEY != ''
         run: |
