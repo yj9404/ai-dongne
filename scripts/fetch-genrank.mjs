@@ -23,6 +23,17 @@ if (!force && (await readJson(path.join(wdir, 'meta.json'), null))?.complete) {
   process.exit(0);
 }
 
+// 지난 주 결과로 빌드를 이어 간다(새 주를 못 받아도 배포는 멈추지 않게).
+async function keepPrevious(why) {
+  const prev = await readJson(path.join(DIR, 'latest.json'), null);
+  if (!prev?.week) throw new Error(`${why}: 받아 둔 이전 주도 없습니다`);
+  log(`${why}: ${week} 주는 다음에 받고, 받아 둔 ${prev.week} 주로 빌드합니다.`);
+  process.exit(0);
+}
+// 일요일(KST)엔 개발 트랙 한도가 일 100으로 줄어 질문 390개를 다 못 받는다. 월요일 정기 빌드에 맡긴다.
+const kstDay = new Date(Date.now() + 9 * 3600e3).getUTCDay();
+if (!force && kstDay === 0) await keepPrevious('일요일(KST) 한도');
+
 const reg = await g.regions();
 await writeJson(path.join(wdir, 'regions.json'), reg);
 const keys = {};
@@ -45,7 +56,9 @@ const results = {};
 const missing = [];
 for (let i = 0; i < slugs.length; i += 50) {
   const chunk = slugs.slice(i, i + 50);
-  const res = await g.results(chunk.map((s) => s.slug));
+  let res;
+  try { res = await g.results(chunk.map((s) => s.slug)); }
+  catch (e) { if (e.code === 'QUOTA_EXCEEDED') await keepPrevious('GenRank 쿼터 소진'); throw e; }
   for (const r of res.results ?? []) results[r.question?.slug] = r;
   missing.push(...(res.missing ?? []));
   log(`결과 ${Object.keys(results).length}/${slugs.length} (쿼터 남음 ${g.quota?.day})`);
