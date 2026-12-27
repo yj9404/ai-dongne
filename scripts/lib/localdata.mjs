@@ -63,7 +63,7 @@ export class LocalData {
         await sleep(2000 * attempt); continue;
       }
       if (res.status === 429 || res.status >= 500) { log(`인허가 API ${res.status}, 재시도`); await sleep(3000 * attempt); continue; }
-      if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS|일일.*초과/.test(text)) throw Object.assign(new Error('인허가 API 일일 호출 한도 초과'), { code: 'LIMIT', fatal: true });
+      if (/LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS|일일.*초과/.test(text)) throw Object.assign(new Error(`인허가 API 일일 호출 한도 초과 (HTTP ${res.status}, 응답: ${redact(text.slice(0, 300), this.key).replace(/\s+/g, ' ')})`), { code: 'LIMIT', fatal: true });
       if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE_KEY_IS_NULL|Unauthorized|Forbidden/.test(text) || res.status === 401 || res.status === 403) throw Object.assign(new Error(`인허가 API 키 오류(${res.status}): 활용신청 승인 여부를 확인하세요. 응답: ${redact(text.slice(0, 160), this.key).replace(/\s+/g, ' ')}`), { fatal: true });
       if (!res.ok) throw new Error(`인허가 API ${res.status}: ${redact(text.slice(0, 200), this.key)}`);
       try { return JSON.parse(text); }
