@@ -24,7 +24,7 @@ const EXAMPLE: Record<string, string> = { dental: '가나다치과의원', derm:
 ---
 <Base title={title} description={desc} path={`/${cat}/${region}`} ogImage={`/og/${cat}--${region}.png`}>
   <p class="muted"><a href={`/${cat}`}>{p.catKo}</a> · {p.label}</p>
-  <h1>{p.label} {p.catKo} <span class="nowrap">{num(p.N)}곳 중</span> AI가 이름을 댄 곳은 <span class="ai">{num(p.K)}곳</span></h1>
+  <h1>{p.label} {p.catKo} <span class="nowrap">{num(p.N)}곳 중</span> AI가 이름을 댄 곳은 <span class="ai countup">{num(p.K)}곳</span></h1>
   <p class="big"><span class="countup">{pct(p.rate)}</span></p>
   <p class="lede">
     AI 6종에게 “{p.question.text}”라고 물었을 때 최근 4주 동안 나온 업소 {num(p.aiCount)}곳을 공공데이터의 영업 중인 {p.catKo}와 맞춰 봤어요.

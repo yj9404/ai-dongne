@@ -5,6 +5,7 @@ const { title, description, path, ogImage = '/og.png' } = Astro.props;
 const full = title === 'AI가 아는 우리 동네' ? title : `${title} | AI가 아는 우리 동네`;
 const canonical = new URL(path, Astro.site).href;
 const cats = index.categories.filter((c: any) => c.pages > 0);
+const seg = path.split('/').filter(Boolean)[0] ?? '';
 ---
 <!doctype html>
 <html lang="ko">
@@ -96,8 +97,8 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
     <div class="wrap head-row">
       <a href="/" class="brand">AI가 아는 <b>우리 동네</b></a>
       <nav class="cats" aria-label="업종">
-        {cats.map((c: any) => <a href={`/${c.id}`}>{c.ko}</a>)}
-        <a href="/about">방법</a>
+        {cats.map((c: any) => <a href={`/${c.id}`} aria-current={seg === c.id ? 'page' : undefined}>{c.ko}</a>)}
+        <a href="/about" aria-current={seg === 'about' ? 'page' : undefined}>방법</a>
       </nav>
     </div>
   </header>
@@ -135,6 +136,9 @@ const cats = index.categories.filter((c: any) => c.pages > 0);
   .cats { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:15px; }
   .cats a { text-decoration:none; color:var(--ink2); }
   .cats a:hover { color:var(--ink); text-decoration:underline; }
+  .cats a[aria-current] { color:var(--ai); font-weight:700; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:6px; }
+  .rv main.wrap > table:not(.in) .bar i { transform:scaleX(0); }
+  .rv main.wrap > table .bar i { transform-origin:left; transition:transform .9s cubic-bezier(.2,.8,.2,1) .15s; }
   main.wrap { padding-top: 44px; padding-bottom: 64px; }
   h1 { font-size: clamp(26px, 5vw, 38px); line-height:1.25; letter-spacing:-0.03em; margin:0 0 12px; font-weight:800; }
   h2 { font-size: 21px; letter-spacing:-0.02em; margin: 44px 0 10px; padding-top: 14px; border-top:1px solid var(--ink); }

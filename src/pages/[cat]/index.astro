@@ -13,8 +13,8 @@ const maxRate = Math.max(...rows.map((r: any) => r.rate ?? 0), 0.01);
 const typeTotal = c.citationTypes.reduce((s: number, t: any) => s + t.n, 0);
 ---
 <Base title={`전국 ${c.ko}, AI는 몇 곳을 알까`} description={`전국 ${rows.length}개 지역 ${c.ko} ${num(c.N)}곳 중 AI 답변에 이름이 나온 곳은 ${num(c.K)}곳(${pct(c.rate)})이에요. 지역별로 비교해 보세요. 출처: GenRank.com`} path={`/${cat}`}>
-  <h1>전국 {c.ko} {num(c.N)}곳 중 AI가 이름을 댄 곳은 <span class="ai">{num(c.K)}곳</span></h1>
-  <p class="big">{pct(c.rate)}</p>
+  <h1>전국 {c.ko} {num(c.N)}곳 중 AI가 이름을 댄 곳은 <span class="ai countup">{num(c.K)}곳</span></h1>
+  <p class="big"><span class="countup">{pct(c.rate)}</span></p>
   <p class="lede">{rows.length}개 지역에서 AI 6종에게 “○○ {c.ko} 추천해 줘”라고 물었을 때 최근 4주 동안 이름이 나온 곳을 영업 중인 {c.ko}와 맞춘 비율이에요.</p>
   <SourceLine week={index.week} extra="행정안전부 인허가 데이터" />
 
@@ -22,7 +22,7 @@ const typeTotal = c.citationTypes.reduce((s: number, t: any) => s + t.n, 0);
   <table>
     <thead><tr><th>지역</th><th class="n">업소</th><th class="n">AI가 말한 곳</th><th class="n">비율</th><th></th></tr></thead>
     <tbody>{rows.map((p: any) => (
-      <tr><td><a href={`/${cat}/${p.region}`}>{p.label}</a></td><td class="n">{num(p.N)}</td><td class="n">{p.K}</td><td class="n">{pct(p.rate)}</td><td style="width:30%"><div class="bar"><i style={`width:${((p.rate ?? 0) / maxRate) * 100}%`}></i></div></td></tr>
+      <tr><td><a href={`/${cat}/${p.region}`}>{p.label}</a></td><td class="n"><span class="countup">{num(p.N)}</span></td><td class="n"><span class="countup">{p.K}</span></td><td class="n"><span class="countup">{pct(p.rate)}</span></td><td style="width:30%"><div class="bar"><i style={`width:${((p.rate ?? 0) / maxRate) * 100}%`}></i></div></td></tr>
     ))}</tbody>
   </table>
   {missing.length > 0 && <p class="muted">GenRank가 아직 이 동네 {c.ko}는 측정하지 않아요: {missing.map((r: any) => r.label).join(', ')}</p>}
@@ -33,7 +33,7 @@ const typeTotal = c.citationTypes.reduce((s: number, t: any) => s + t.n, 0);
       <p>전국 {c.ko} 질문 답변에 인용된 출처를 종류별로 나눴어요{c.citationWeek ? ` (${c.citationWeek} 주)` : ''}.</p>
       <table>
         <tbody>{c.citationTypes.sort((a: any, b: any) => b.n - a.n).map((t: any) => (
-          <tr><td>{TYPE_KO[t.type] ?? t.type}</td><td class="n">{pct(t.n / typeTotal)}</td><td style="width:50%"><div class="bar"><i style={`width:${(t.n / typeTotal) * 100}%`}></i></div></td></tr>
+          <tr><td>{TYPE_KO[t.type] ?? t.type}</td><td class="n"><span class="countup">{pct(t.n / typeTotal)}</span></td><td style="width:50%"><div class="bar"><i style={`width:${(t.n / typeTotal) * 100}%`}></i></div></td></tr>
         ))}</tbody>
       </table>
     </>
