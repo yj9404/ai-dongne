@@ -59,7 +59,7 @@ export class LocalData {
         res = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(60000) });
         text = await res.text();
       } catch (e) {
-        if (attempt === 4) throw new Error(`인허가 API 연결 실패: ${redact(e.message, this.key)}`);
+        if (attempt === 4) throw new Error(`인허가 API 연결 실패: ${redact(`${e.message} ${e.cause?.code ?? e.cause?.message ?? e.name ?? ''}`, this.key)}`);
         await sleep(2000 * attempt); continue;
       }
       if (res.status === 429 || res.status >= 500) { log(`인허가 API ${res.status}, 재시도`); await sleep(3000 * attempt); continue; }
