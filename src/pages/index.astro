@@ -27,8 +27,10 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
 
   <form class="regionsearch" action="/" onsubmit="return false">
     <label for="rs" class="muted">우리 동네 찾기</label>
-    <input type="search" id="rs" autocomplete="off" placeholder="예: 강남, 분당, 해운대" aria-controls="rslist" />
-    <ul id="rslist" class="suggest" aria-live="polite"></ul>
+    <div class="rsbox">
+      <input type="search" id="rs" autocomplete="off" placeholder="예: 강남, 분당, 해운대" aria-controls="rslist" />
+      <ul id="rslist" class="suggest" hidden></ul>
+    </div>
   </form>
   <div class="chips" style="margin-top:10px">{cats.map((c: any) => <a class="chip" href={`/${c.id}`}>{c.ko} {pct(c.rate)}</a>)}</div>
 
@@ -71,33 +73,35 @@ const best = (cat: string) => index.pages.filter((p: any) => p.cat === cat && p.
   <p class="muted">–는 GenRank가 아직 그 동네 그 업종을 측정하지 않는 곳이에요.</p>
 </Base>
 <script>
-  import autoAnimate from '@formkit/auto-animate';
   const rs = document.getElementById('rs') as HTMLInputElement;
   const list = document.getElementById('rslist')!;
   const regions = JSON.parse(document.getElementById('rdata')!.textContent!);
   const norm = (s: string) => s.replace(/[\s()]/g, '');
-  autoAnimate(list, { duration: 220 });
-  const items = new Map<string, HTMLLIElement>();
   function render() {
     const q = norm(rs.value.trim());
-    const found = q ? regions.filter((r: any) => norm(r.l).includes(q)).slice(0, 6) : [];
-    const keep = new Set(found.map((r: any) => r.s));
-    for (const [k, li] of items) if (!keep.has(k)) { li.remove(); items.delete(k); }
-    found.forEach((r: any, i: number) => {
-      let li = items.get(r.s);
-      if (!li) { li = document.createElement('li'); li.innerHTML = `<a href="/${r.c}/${r.s}">${r.l}</a>`; items.set(r.s, li); }
-      if (list.children[i] !== li) list.insertBefore(li, list.children[i] ?? null);
-    });
+    const found = q ? regions.filter((r: any) => norm(r.l).includes(q)) : [];
+    list.innerHTML = found.length
+      ? found.map((r: any) => `<li><a href="/${r.c}/${r.s}">${r.l}</a></li>`).join('')
+      : (q ? '<li class="none">맞는 동네가 없어요</li>' : '');
+    list.hidden = !q;
   }
   rs.addEventListener('input', render);
-  rs.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const a = list.querySelector('a'); if (a) location.href = a.getAttribute('href')!; } });
+  rs.addEventListener('focus', render);
+  rs.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { const a = list.querySelector('a'); if (a) location.href = a.getAttribute('href')!; }
+    if (e.key === 'Escape') list.hidden = true;
+  });
+  document.addEventListener('click', (e) => { if (!(e.target as Element).closest('.rsbox')) list.hidden = true; });
 </script>
 <script type="application/json" id="rdata" set:html={JSON.stringify(index.regions.map((r: any) => ({ l: r.label, s: r.slug, c: (cats.find((c: any) => r.cats.includes(c.id)) ?? { id: r.cats[0] }).id })))}></script>
 <style>
   .regionsearch { margin-top: 20px; max-width: 420px; }
-  .suggest { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .suggest :global(li a) { display: inline-block; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--ink); background: var(--soft); }
-  .suggest :global(li:first-child a) { border-color: var(--ai); color: var(--ai); }
+  .rsbox { position: relative; }
+  .suggest { position: absolute; top: 100%; left: 0; right: 0; z-index: 30; list-style: none; margin: 4px 0 0; padding: 4px 0; max-height: 300px; overflow-y: auto; background: var(--bg, #fff); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.08); }
+  .suggest[hidden] { display: none; }
+  .suggest :global(li a) { display: block; padding: 8px 14px; text-decoration: none; color: var(--ink); }
+  .suggest :global(li a:hover), .suggest :global(li:first-child a) { background: var(--soft); }
+  .suggest :global(li.none) { padding: 8px 14px; color: var(--ink3); }
   .maptabs > input { position: absolute; opacity: 0; pointer-events: none; }
   .mappanel { display: none; margin-top: 14px; animation: panel-in .35s cubic-bezier(.2,.8,.2,1); }
   @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } }
