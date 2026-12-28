@@ -15,6 +15,7 @@ const desc = `${p.label} ${p.catKo} ${num(p.N)}곳 중 AI 답변에 이름이 �
 const sameRegion = index.pages.filter((x: any) => x.region === region && x.cat !== cat);
 const sameCat = index.pages.filter((x: any) => x.cat === cat).sort((a: any, b: any) => (b.rate ?? 0) - (a.rate ?? 0));
 const rankPos = sameCat.findIndex((x: any) => x.region === region) + 1;
+const dongMax = Math.max(...p.dongs.map((d: any) => d.k / d.n), 0.01);
 const zeroDongs = p.dongs.filter((d: any) => d.k === 0 && d.n >= 5);
 const topDomain = p.citations.top[0];
 const delta = p.changes && p.changes.prevK !== undefined ? p.K - p.changes.prevK : null;
@@ -42,8 +43,8 @@ const EXAMPLE: Record<string, string> = { dental: '가나다치과의원', derm:
   <details class="dongs">
     <summary>동별 숫자 보기 ({p.dongs.length}개 동)</summary>
     <table>
-      <thead><tr><th>동</th><th class="n">업소</th><th class="n">AI가 말한 곳</th><th class="n">비율</th></tr></thead>
-      <tbody>{p.dongs.map((d: any) => <tr><td>{d.dong}</td><td class="n">{num(d.n)}</td><td class="n">{d.k}</td><td class="n">{pct(d.k / d.n)}</td></tr>)}</tbody>
+      <thead><tr><th>동</th><th class="n">업소</th><th class="n">AI가 말한 곳</th><th class="n">비율</th><th></th></tr></thead>
+      <tbody>{p.dongs.map((d: any) => <tr><td>{d.dong}</td><td class="n">{num(d.n)}</td><td class="n">{d.k}</td><td class="n">{pct(d.k / d.n)}</td><td style="width:25%"><div class="bar"><i style={`width:${(d.k / d.n) / dongMax * 100}%`}></i></div></td></tr>)}</tbody>
     </table>
   </details>
 
@@ -111,19 +112,31 @@ const EXAMPLE: Record<string, string> = { dental: '가나다치과의원', derm:
 </Base>
 
 <script>
+  import autoAnimate from '@formkit/auto-animate';
   const data = JSON.parse(document.getElementById('finder-data')!.textContent!);
   const input = document.getElementById('q') as HTMLInputElement;
   const out = document.getElementById('hits')!;
   const hit = document.getElementById('dotmap-hit');
   const norm = (s: string) => s.toLowerCase().replace(/[\s()\[\]·.,\-_/]/g, '');
   const rows = data.list.map((r: any, i: number) => ({ n: r[0], d: r[1], f: r[2], i, k: norm(r[0]) }));
+  autoAnimate(out, { duration: 220 });
+  const items = new Map<string, HTMLLIElement>();
+  function place(key: string, li: HTMLLIElement, i: number) {
+    items.set(key, li);
+    if (out.children[i] !== li) out.insertBefore(li, out.children[i] ?? null);
+  }
   function render() {
     const q = norm(input.value);
-    out.innerHTML = '';
-    if (q.length < 1) return;
-    const found = rows.filter((r: any) => r.k.includes(q)).slice(0, 8);
-    if (!found.length) { out.innerHTML = `<li>공공데이터에 이 이름이 없어요. 사업장 등록 이름으로 찾아보세요.</li>`; return; }
-    for (const r of found) {
+    const found = q.length < 1 ? [] : rows.filter((r: any) => r.k.includes(q)).slice(0, 8);
+    const keys = q.length < 1 ? [] : found.length ? found.map((r: any) => String(r.i)) : ['none'];
+    for (const [k, li] of items) if (!keys.includes(k)) { li.remove(); items.delete(k); }
+    if (q.length >= 1 && !found.length) {
+      const li = items.get('none') ?? Object.assign(document.createElement('li'), { textContent: '공공데이터에 이 이름이 없어요. 사업장 등록 이름으로 찾아보세요.' });
+      place('none', li, 0); return;
+    }
+    found.forEach((r: any, idx: number) => {
+      const old = items.get(String(r.i));
+      if (old) { place(String(r.i), old, idx); return; }
       const li = document.createElement('li');
       const yes = r.f ? `<strong class="ai">AI 답에 나와요</strong>${r.f === 2 ? ' (추정)' : ''}` : `<strong>아직 AI 답에 안 나와요.</strong> ${data.tips.length ? `이 동네 ${data.cat} 답은 주로 ${data.tips.join(', ')}에서 가져와요.` : ''}`;
       li.innerHTML = `<button type="button" class="pick">${r.n.replace(/</g, '&lt;')}</button> <span class="muted">${r.d}</span><br>${yes}`;
@@ -137,8 +150,8 @@ const EXAMPLE: Record<string, string> = { dental: '가나다치과의원', derm:
           setTimeout(() => svg.__zoom?.zoomTo(cx, cy, 5, 700), 350);
         }
       });
-      out.appendChild(li);
-    }
+      place(String(r.i), li, idx);
+    });
   }
   input.addEventListener('input', render);
 </script>
