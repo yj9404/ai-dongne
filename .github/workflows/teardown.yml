@@ -1,0 +1,16 @@
+name: 서비스 내리기 (수동)
+# Cloudflare에서 ai-dongne Worker와 ai-dongne.0jin.app 연결을 지운다.
+# 저장소, public-data 브랜치, Actions 캐시는 그대로 둔다. 다시 올리려면 '빌드와 배포'를 켜고 실행하면 된다.
+on: workflow_dispatch
+jobs:
+  teardown:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Worker 삭제
+        run: npx --yes wrangler@4 delete --name ai-dongne --force
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
