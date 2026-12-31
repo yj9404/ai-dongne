@@ -1,0 +1,14 @@
+name: 음식점 공공데이터 점검
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/probe-food.mjs']
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: node scripts/probe-food.mjs
+        env: { DATA_GO_KR_KEY: '${{ secrets.DATA_GO_KR_KEY }}' }
